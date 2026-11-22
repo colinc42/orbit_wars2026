@@ -8,6 +8,9 @@ A sample is (game, t, player) turned into fixed-size arrays:
   win           float32             1 if this player won the game, else 0
   future_share  float32             this player's share of all ships SHARE_AHEAD turns
                                     later (or at the last state, if the game ends sooner)
+  grid_future   [4, 4, 4] float32   coarse ship distribution GRID_AHEAD turns later (see
+                                    ship_distribution); sums to 1
+  grid_now      [4, 4, 4] float32   the same at state t (for a "nothing changes" baseline)
 
 Every sample has the same shapes, so a batch is just np.stack; there is no
 padding of fleets and no fleet mask. Games are split by index: index % 10 == 0
@@ -27,15 +30,44 @@ import numpy as np
 import torch
 from torch.utils.data import IterableDataset, get_worker_info
 
-from features import global_token, planet_tokens
+from features import (CENTER, F_OWNER, F_SHIPS, F_X, F_Y, N_PLAYER_CLASSES, P_OWNER, P_SHIPS, P_X, P_Y,
+                      game_turns, global_token, owner_classes, planet_tokens, rotate_quarter_turns)
 from precompute import forecast_path, load_forecast
 from replay import Replay
-from sim import make_state
+from sim import BOARD_SIZE, make_state
 
 VALIDATION_EVERY = 10    # index % 10 == 0 -> validation
-STATES_PER_GAME = 16     # (t, player) samples drawn from each game read
-BUFFER_SIZE = 4096       # shuffle buffer: samples from many games are mixed before they come out
+POOL_SIZE = 64           # games each DataLoader worker keeps in memory (~1.2 MB each)
+SAMPLES_PER_GAME = 128   # samples a game gives (on average) before it is swapped for a new one
 SHARE_AHEAD = 50         # turns ahead for the future_share target
+GRID_N = 4               # the ship distribution is on a GRID_N x GRID_N grid over the board
+GRID_AHEAD = 10          # turns ahead for the grid_future target (0 = describe the current state)
+
+
+def ship_distribution(game, t, player, turns):
+    """[4, GRID_N, GRID_N] float32: share of all ships at state t of a Replay, per owner class
+    (me, enemy +1, +2, +3) and grid cell, from `player`'s point of view.
+
+    Counts ships on planets (at the planet's centre) and in fleets (at their position);
+    neutral planets are left out. The board is rotated like the planet tokens, so my start
+    is in the top-right. grid[c, row, col]: row 0 is the bottom strip (small y), col 0 the
+    left strip (small x). Sums to 1 (all zeros if nobody has a ship).
+    """
+    planets, fleets = game.planets(t), game.fleets(t)
+    planets = planets[planets[:, P_OWNER] >= 0]
+    owner = np.concatenate([planets[:, P_OWNER], fleets[:, F_OWNER]])
+    x = np.concatenate([planets[:, P_X], fleets[:, F_X]])
+    y = np.concatenate([planets[:, P_Y], fleets[:, F_Y]])
+    ships = np.concatenate([planets[:, P_SHIPS], fleets[:, F_SHIPS]])
+
+    dx, dy = rotate_quarter_turns(x - CENTER, y - CENTER, turns[player])
+    col = np.clip(((dx + CENTER) * GRID_N / BOARD_SIZE).astype(np.int64), 0, GRID_N - 1)
+    row = np.clip(((dy + CENTER) * GRID_N / BOARD_SIZE).astype(np.int64), 0, GRID_N - 1)
+    cls = owner_classes(owner, player, turns) - 1
+    grid = np.bincount((cls * GRID_N + row) * GRID_N + col, ships, minlength=N_PLAYER_CLASSES * GRID_N * GRID_N)
+    grid = grid.reshape(N_PLAYER_CLASSES, GRID_N, GRID_N).astype(np.float32)
+    total = grid.sum()
+    return grid / total if total > 0 else grid
 
 
 def split_games(replay_root, split):
@@ -53,7 +85,10 @@ def make_sample(game, fc, t, player):
     """The arrays of one sample (see the module docstring)."""
     planets, pmask, _ = planet_tokens(game, fc, t, player, state=make_state(game, t))
     score = game.arrays["score"][min(t + SHARE_AHEAD, len(game) - 1)]
+    turns = game_turns(game)
     return {
+        "grid_future": ship_distribution(game, min(t + GRID_AHEAD, len(game) - 1), player, turns),
+        "grid_now": ship_distribution(game, t, player, turns),
         "planets": planets,
         "pmask": pmask,
         "global": global_token(game, fc, t, player),
@@ -68,32 +103,36 @@ def collate(samples):
 
 
 class ForecastDataset(IterableDataset):
-    """An endless stream of shuffled samples.
+    """An endless stream of shuffled samples, drawn from a pool of games held in memory.
 
-    Reads a random game, draws STATES_PER_GAME random (t, player) pairs from it, and
-    puts them in a shuffle buffer; once the buffer is full, every new sample pushes
-    out a random old one. With several DataLoader workers, each worker reads games
-    from its own share of the list.
+    Each worker keeps POOL_SIZE games loaded. Every sample comes from a random game of
+    the pool, at a random (t, player), and is built only when it is needed. A game is
+    swapped for a newly read one after it has given its share of samples
+    (SAMPLES_PER_GAME on average; the first pool's shares are staggered so the swaps
+    don't all happen at once). Reading a game is the slow part, so one read now pays
+    for many samples, while consecutive samples still come from many different games.
+    With several DataLoader workers, each worker reads games from its own share of the
+    list. Memory per worker is about POOL_SIZE x 1.2 MB.
     """
 
-    def __init__(self, replay_root, split="train", states_per_game=STATES_PER_GAME,
-                 buffer_size=BUFFER_SIZE, seed=0):
+    def __init__(self, replay_root, split="train", pool_size=POOL_SIZE,
+                 samples_per_game=SAMPLES_PER_GAME, seed=0):
         self.root = Path(replay_root)
         self.files = split_games(self.root, split)
         if not self.files:
             raise ValueError(f"no {split} games with a forecast under {self.root} (run precompute.py)")
-        self.states_per_game = states_per_game
-        self.buffer_size = buffer_size
+        self.pool_size = pool_size
+        self.samples_per_game = samples_per_game
         self.seed = seed
 
-    def samples_from_one_game(self, rng, files):
-        game_file = rng.choice(files)
+    def load_game(self, game_file):
+        """(Replay, forecast arrays), with the forecast's ship counts as int16 when they fit."""
         game = Replay(self.root / game_file)
         fc = load_forecast(forecast_path(self.root, game_file))
-        for _ in range(self.states_per_game):
-            t = rng.randrange(len(game))
-            player = rng.randrange(game.n_players)
-            yield make_sample(game, fc, t, player)
+        for key, values in fc.items():
+            if values.dtype == np.int32 and np.abs(values).max(initial=0) <= np.iinfo(np.int16).max:
+                fc[key] = values.astype(np.int16)
+        return game, fc
 
     def __iter__(self):
         worker = get_worker_info()
@@ -101,12 +140,13 @@ class ForecastDataset(IterableDataset):
         rng = random.Random(f"{self.seed}-{worker_id}")
         files = self.files[worker_id::n_workers] or self.files
 
-        buffer = []
+        # pool[i] = [game, forecast, samples it still gives]
+        pool = [[*self.load_game(rng.choice(files)), rng.randint(1, self.samples_per_game)]
+                for _ in range(self.pool_size)]
         while True:
-            for sample in self.samples_from_one_game(rng, files):
-                if len(buffer) < self.buffer_size:
-                    buffer.append(sample)
-                    continue
-                i = rng.randrange(len(buffer))
-                yield buffer[i]
-                buffer[i] = sample
+            entry = pool[rng.randrange(len(pool))]
+            game, fc, _ = entry
+            yield make_sample(game, fc, rng.randrange(len(game)), rng.randrange(game.n_players))
+            entry[2] -= 1
+            if entry[2] == 0:
+                entry[:] = [*self.load_game(rng.choice(files)), self.samples_per_game]

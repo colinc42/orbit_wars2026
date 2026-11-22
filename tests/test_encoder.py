@@ -14,11 +14,12 @@ BATCH = 32
 def test_one_training_step():
     if not split_games(REPLAY_ROOT, "train"):
         pytest.skip("no forecast files yet: run python precompute.py --games 20")
-    stream = iter(ForecastDataset(REPLAY_ROOT, "train", states_per_game=8, buffer_size=64))
+    stream = iter(ForecastDataset(REPLAY_ROOT, "train", pool_size=8, samples_per_game=8))
     batch = collate([next(stream) for _ in range(BATCH)])
     assert batch["planets"].shape == (BATCH, 44, 146)
     assert batch["pmask"].shape == (BATCH, 44) and batch["global"].shape == (BATCH, 20)
-    assert set(batch) == {"planets", "pmask", "global", "win", "future_share"}   # no fleets anywhere
+    assert set(batch) == {"planets", "pmask", "global", "win", "future_share",
+                          "grid_future", "grid_now"}   # no fleets anywhere
 
     model = StateEncoder()
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)

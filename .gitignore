@@ -2,3 +2,4 @@
 /replay_memory
 __pycache__/
 *.pyc
+/checkpoints

@@ -257,6 +257,14 @@ def start_turns(planets0, n_players):
     return turns
 
 
+def game_turns(game):
+    """start_turns of a Replay, computed once per game and kept on the object."""
+    turns = getattr(game, "_start_turns", None)
+    if turns is None:
+        turns = game._start_turns = start_turns(game.planets(0), game.n_players)
+    return turns
+
+
 def owner_class(owner, player, turns):
     """Owner id -> class from `player`'s point of view.
 
@@ -278,12 +286,22 @@ def class_of_players(player, turns):
     return np.array([owner_class(q, player, turns) for q in range(len(turns))], dtype=np.int64)
 
 
+def owner_classes(owners, player, turns):
+    """owner_class of an array of owner ids (-1 for neutral), vectorised. Same shape as owners."""
+    lookup = np.concatenate([[0], class_of_players(player, turns)])   # index owner + 1
+    return lookup[np.asarray(owners).astype(np.int64) + 1]
+
+
+def class_matrix(player, turns):
+    """(n_players, 4) 0/1 matrix: values per player id @ matrix = values per class."""
+    m = np.zeros((len(turns), N_PLAYER_CLASSES))
+    m[np.arange(len(turns)), class_of_players(player, turns) - 1] = 1.0
+    return m
+
+
 def per_class(values, player, turns):
     """(n_players,) values per player id -> (4,) per class: me, enemy +1, +2, +3."""
-    out = np.zeros(N_PLAYER_CLASSES)
-    for q, c in enumerate(class_of_players(player, turns)):
-        out[c - 1] += values[q]
-    return out
+    return np.asarray(values, dtype=np.float64) @ class_matrix(player, turns)
 
 
 def current_features(state, player, turns):
@@ -316,8 +334,7 @@ def current_features(state, player, turns):
     out[:, 8] = planets[:, P_PROD] / PRODUCTION_SCALE
     out[:, 9] = np.log1p(planets[:, P_SHIPS]) / SHIP_SCALE
     out[:, 10] = turns_left / MAX_COMET_PATH
-    for i in range(n):
-        out[i, 11 + owner_class(planets[i, P_OWNER], player, turns)] = 1.0
+    out[np.arange(n), 11 + owner_classes(planets[:, P_OWNER], player, turns)] = 1.0
     return out
 
 
@@ -325,21 +342,13 @@ def forecast_features(incoming, proj_owner, proj_ships, player, turns):
     """(n, INCOMING_FEATS + PROJ_OWNER_FEATS + PROJ_SHIPS_FEATS) float32 from one state's
     forecast rows: incoming (n, 13, n_players), proj_owner (n, 13), proj_ships (n, 13)."""
     n = len(incoming)
-    classes = class_of_players(player, turns)   # player id -> 1..4
-
-    by_class = np.zeros((n, N_BUCKETS, N_PLAYER_CLASSES))
-    for q, c in enumerate(classes):
-        by_class[:, :, c - 1] += incoming[:, :, q]
-
-    owner_onehot = np.zeros((n, N_BUCKETS, N_CLASSES))
-    for i in range(n):
-        for b in range(N_BUCKETS):
-            owner_onehot[i, b, owner_class(proj_owner[i, b], player, turns)] = 1.0
+    by_class = incoming @ class_matrix(player, turns)                         # (n, 13, 4)
+    owner_onehot = np.eye(N_CLASSES)[owner_classes(proj_owner, player, turns)]  # (n, 13, 5)
 
     return np.concatenate([
         (np.log1p(by_class) / SHIP_SCALE).reshape(n, INCOMING_FEATS),
         owner_onehot.reshape(n, PROJ_OWNER_FEATS),
-        np.log1p(proj_ships) / SHIP_SCALE,
+        np.log1p(proj_ships.astype(np.float64)) / SHIP_SCALE,
     ], axis=1).astype(np.float32)
 
 
@@ -353,7 +362,7 @@ def planet_tokens(game, fc, t, player, state=None):
       pids     [N_SLOTS] int32                  planet id per slot, -1 for padding
     """
     state = make_state(game, t) if state is None else state
-    turns = start_turns(game.planets(0), game.n_players)
+    turns = game_turns(game)
     rows = slice(game._p[t], game._p[t + 1])
     feats = np.concatenate([
         current_features(state, player, turns),
@@ -387,15 +396,13 @@ def global_token(game, fc, t, player):
       16-19  log1p(forecast ships still flying after the horizon) / 8 per class
     """
     n_players = game.n_players
-    turns = start_turns(game.planets(0), n_players)
-    ships = np.zeros(n_players)
-    production = np.zeros(n_players)
-    for p in game.planets(t):
-        if p[P_OWNER] >= 0:
-            ships[int(p[P_OWNER])] += p[P_SHIPS]
-            production[int(p[P_OWNER])] += p[P_PROD]
-    for f in game.fleets(t):
-        ships[int(f[F_OWNER])] += f[F_SHIPS]
+    turns = game_turns(game)
+    planets, fleets = game.planets(t), game.fleets(t)
+    owned = planets[:, P_OWNER] >= 0
+    owner = planets[owned, P_OWNER].astype(np.int64)
+    ships = (np.bincount(owner, planets[owned, P_SHIPS], minlength=n_players)
+             + np.bincount(fleets[:, F_OWNER].astype(np.int64), fleets[:, F_SHIPS], minlength=n_players))
+    production = np.bincount(owner, planets[owned, P_PROD], minlength=n_players)
     upcoming = [s - t for s in COMET_SPAWN_STATES if s > t]
 
     g = np.zeros(GLOBAL_FEATS, dtype=np.float32)
