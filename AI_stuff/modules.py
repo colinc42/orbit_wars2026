@@ -30,7 +30,7 @@ from torch.nn.utils.rnn import pad_sequence
 # What each row of the encoder's input holds. Positions are divided by the board size (100) and
 # ship counts are log-scaled, so every number is roughly between 0 and 1.
 PLANET_FEATURES = ["planet_id", "owner", "x", "y", "radius", "ships", "production", "is_comet"]
-FLEET_FEATURES = ["fleet_id", "owner", "x", "y", "cos_angle", "sin_angle", "from_planet" "ships"]
+FLEET_FEATURES = ["fleet_id", "owner", "x", "y", "cos_angle", "sin_angle", "from_planet", "ships"]
 GLOBAL_FEATURES = ["step", "angular_velocity"]
 
 
@@ -75,9 +75,9 @@ def observation_to_tensors(obs):
         ])
 
     return {
-        "planets": torch.tensor(planets, dtype=torch.float32).reshape(-1, len(PLANET_FEATURES)),
-        "fleets": torch.tensor(fleets, dtype=torch.float32).reshape(-1, len(FLEET_FEATURES)),
-        "globals": torch.tensor([obs.get("step", 0) / 500, obs.get("angular_velocity", 0) / 0.05],
+        "planets": torch.tensor(planets, dtype=torch.float32).reshape(-1, len(PLANET_FEATURES)),  # shape: (num_planets, 8)
+        "fleets": torch.tensor(fleets, dtype=torch.float32).reshape(-1, len(FLEET_FEATURES)),  # shape: (num_fleets * 8 / 7, 7): FLEET_FEATURES has only 7 names (missing comma after "from_planet"), so this reshape errors unless num_fleets is a multiple of 7
+        "globals": torch.tensor([obs.get("step", 0) / 500, obs.get("angular_velocity", 0) / 0.05],  # shape: (2,)
                                 dtype=torch.float32),
     }
 
@@ -95,10 +95,10 @@ def stack_observations(observations):
     batch = {}
     for kind in ("planets", "fleets"):
         rows = [item[kind] for item in items]
-        batch[kind] = pad_sequence(rows, batch_first=True)
-        lengths = torch.tensor([len(r) for r in rows])
-        batch[kind[:-1] + "_mask"] = torch.arange(batch[kind].shape[1]) < lengths[:, None]
-    batch["globals"] = torch.stack([item["globals"] for item in items])
+        batch[kind] = pad_sequence(rows, batch_first=True)  # shape: planets: (B, max_planets, 8); fleets: (B, max_fleets, 7)
+        lengths = torch.tensor([len(r) for r in rows])  # shape: (B,) int64
+        batch[kind[:-1] + "_mask"] = torch.arange(batch[kind].shape[1]) < lengths[:, None]  # shape: (B, max_planets) / (B, max_fleets) bool
+    batch["globals"] = torch.stack([item["globals"] for item in items])  # shape: (B, 2)
     return batch
 
 
@@ -123,7 +123,7 @@ def masked_mean(rows, mask):
     mask = mask.unsqueeze(-1).float()                 # (B, N, 1)
     total = (rows * mask).sum(dim=1)                  # (B, D)
     count = mask.sum(dim=1).clamp(min=1)              # (B, 1), at least 1 to avoid dividing by 0
-    return total / count
+    return total / count  # shape: (B, D)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -156,7 +156,7 @@ class GameEncoder(nn.Module):
         fleet_vectors = self.fleet_net(batch["fleets"])           # (B, num_fleets, single_encoding_size)
 
         # Step 3: join everything and map it to the output size.
-        joined = torch.cat([planet_vectors, fleet_vectors, batch["globals"]], dim=-1)
+        joined = torch.cat([planet_vectors, fleet_vectors, batch["globals"]], dim=-1)  # shape: inputs are (B, num_planets, single_encoding_size), (B, num_fleets, single_encoding_size) and (B, 2); their dims don't match, so this cat raises
         return self.output_net(joined)                            # (B, out_size)
 
 
@@ -184,15 +184,15 @@ class ActionChooser(nn.Module):
 
     def forward(self, inputs):
         """inputs (B, in_size) -> scores (B, num_decisions, num_options)."""
-        scores = self.net(inputs)
-        return scores.view(-1, self.num_decisions, self.num_options)
+        scores = self.net(inputs)  # shape: (B, num_decisions * num_options)
+        return scores.view(-1, self.num_decisions, self.num_options)  # shape: (B, num_decisions, num_options)
 
     def choose(self, inputs, sample=False):
         """inputs (B, in_size) -> choices (B, num_decisions), each a number from 0 to num_options - 1.
 
         sample=False picks the best option for each decision; sample=True draws one at random.
         """
-        scores = self.forward(inputs)
+        scores = self.forward(inputs)  # shape: (B, num_decisions, num_options)
         if sample:
-            return torch.distributions.Categorical(logits=scores).sample()
-        return scores.argmax(dim=-1)
+            return torch.distributions.Categorical(logits=scores).sample()  # shape: (B, num_decisions) int64
+        return scores.argmax(dim=-1)  # shape: (B, num_decisions) int64

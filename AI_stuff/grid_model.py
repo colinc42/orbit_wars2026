@@ -17,7 +17,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from dataset import GRID_N
-from encoder import StateEncoder, mlp
+from Encoder import StateEncoder, mlp
 from features import N_PLAYER_CLASSES
 
 D_MODEL = 64        # small on purpose: a starting point to grow from
@@ -35,7 +35,7 @@ class GridDecoder(nn.Module):
         self.net = mlp(d, hidden, GRID_CELLS)
 
     def forward(self, z):
-        return self.net(z)
+        return self.net(z)  # shape: [B, GRID_CELLS] = [B, 64]
 
 
 class GridModel(nn.Module):
@@ -46,23 +46,23 @@ class GridModel(nn.Module):
 
     def forward(self, batch):
         """Returns logits [B, GRID_CELLS]. softmax(logits) is the predicted distribution."""
-        return self.decoder(self.encoder.encode(batch))
+        return self.decoder(self.encoder.encode(batch))  # shape: [B, GRID_CELLS] = [B, 64]
 
 
 def kl_divergence(target, log_pred):
     """KL(target || pred) per sample. target, log_pred: [B, K]. Returns [B]."""
-    target_log = torch.log(target.clamp(min=1e-12))
-    return (target * (target_log - log_pred)).sum(-1)
+    target_log = torch.log(target.clamp(min=1e-12))  # shape: [B, K]
+    return (target * (target_log - log_pred)).sum(-1)  # shape: [B]
 
 
 def grid_kl(logits, grid):
     """Mean KL divergence between true grids [B, 4, N, N] and predicted logits [B, GRID_CELLS]."""
-    return kl_divergence(grid.flatten(1).float(), F.log_softmax(logits.float(), dim=-1)).mean()
+    return kl_divergence(grid.flatten(1).float(), F.log_softmax(logits.float(), dim=-1)).mean()  # shape: grid.flatten(1) [B, 64], log_softmax [B, 64]; returns [] (scalar)
 
 
 def baseline_kl(grid_now, grid_future, eps=1e-3):
     """"Nothing changes" baseline: predict the current grid (smoothed by eps so empty cells
     don't give infinite loss). A model has learned something once it beats this."""
-    pred = grid_now.flatten(1) + eps
-    pred = pred / pred.sum(-1, keepdim=True)
-    return kl_divergence(grid_future.flatten(1), torch.log(pred)).mean()
+    pred = grid_now.flatten(1) + eps  # shape: [B, 64]
+    pred = pred / pred.sum(-1, keepdim=True)  # shape: [B, 64]
+    return kl_divergence(grid_future.flatten(1), torch.log(pred)).mean()  # shape: [] (scalar)

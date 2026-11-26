@@ -30,11 +30,11 @@ import numpy as np
 import torch
 from torch.utils.data import IterableDataset, get_worker_info
 
-from features import (CENTER, F_OWNER, F_SHIPS, F_X, F_Y, N_PLAYER_CLASSES, P_OWNER, P_SHIPS, P_X, P_Y,
+from AI_stuff.features import (CENTER, F_OWNER, F_SHIPS, F_X, F_Y, N_PLAYER_CLASSES, P_OWNER, P_SHIPS, P_X, P_Y,
                       game_turns, global_token, owner_classes, planet_tokens, rotate_quarter_turns)
 from precompute import forecast_path, load_forecast
-from replay import Replay
-from sim import BOARD_SIZE, make_state
+from AI_stuff.replay import Replay
+from AI_stuff.sim import BOARD_SIZE, make_state
 
 VALIDATION_EVERY = 10    # index % 10 == 0 -> validation
 POOL_SIZE = 64           # games each DataLoader worker keeps in memory (~1.2 MB each)
@@ -99,7 +99,7 @@ def make_sample(game, fc, t, player):
 
 def collate(samples):
     """List of samples -> dict of tensors, stacked along a new first (batch) axis."""
-    return {key: torch.from_numpy(np.stack([s[key] for s in samples])) for key in samples[0]}
+    return {key: torch.from_numpy(np.stack([s[key] for s in samples])) for key in samples[0]}  # shape: planets [B, 44, 146], pmask [B, 44] bool, global [B, 20], win [B], future_share [B], grid_future [B, 4, 4, 4], grid_now [B, 4, 4, 4]
 
 
 class ForecastDataset(IterableDataset):

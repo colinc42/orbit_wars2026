@@ -57,7 +57,7 @@ from pathlib import Path
 
 import numpy as np
 
-from scripted import noisy
+from AI_stuff.scripted import noisy
 
 FORMAT_VERSION = 1
 PLANET_COLUMNS = ("id", "owner", "x", "y", "radius", "ships", "prod")

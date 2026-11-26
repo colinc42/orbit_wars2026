@@ -41,7 +41,7 @@ PRECISION = "bf16"        # "bf16" (mixed precision) or "fp32"
 
 
 def to_device(batch, device):
-    return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
+    return {k: v.to(device, non_blocking=True) for k, v in batch.items()}  # shape: same shapes as dataset.collate: planets [B, 44, 146], pmask [B, 44], global [B, 20], win [B], future_share [B], grid_future [B, 4, 4, 4], grid_now [B, 4, 4, 4]
 
 
 def autocast(device, precision):
@@ -68,11 +68,11 @@ def evaluate(model, batches, device, precision):
     model.eval()
     model_kl = base_kl = 0.0
     for batch in batches:
-        batch = to_device(batch, device)
+        batch = to_device(batch, device)  # shape: planets [B, 44, 146], pmask [B, 44], global [B, 20], ..., grid_future [B, 4, 4, 4], grid_now [B, 4, 4, 4]
         with autocast(device, precision):
-            logits = model(batch)
-        model_kl += grid_kl(logits, batch["grid_future"]).item()
-        base_kl += baseline_kl(batch["grid_now"], batch["grid_future"]).item()
+            logits = model(batch)  # shape: [B, 64]
+        model_kl += grid_kl(logits, batch["grid_future"]).item()  # shape: grid_kl gives [] (scalar)
+        base_kl += baseline_kl(batch["grid_now"], batch["grid_future"]).item()  # shape: baseline_kl gives [] (scalar)
     model.train()
     return model_kl / len(batches), base_kl / len(batches)
 
@@ -111,10 +111,10 @@ def main():
 
     running, count, started = 0.0, 0, time.time()
     for step, batch in enumerate(train, start=start_step + 1):
-        batch = to_device(batch, device)
+        batch = to_device(batch, device)  # shape: planets [B, 44, 146], pmask [B, 44], global [B, 20], ..., grid_future [B, 4, 4, 4], grid_now [B, 4, 4, 4]
         with autocast(device, args.precision):
-            logits = model(batch)
-        loss = grid_kl(logits, batch["grid_future"])     # in float32
+            logits = model(batch)  # shape: [B, 64]
+        loss = grid_kl(logits, batch["grid_future"])     # in float32; shape: [] (scalar)
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()

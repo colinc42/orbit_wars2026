@@ -13,7 +13,7 @@ and `decode` converts that into a move, aiming ahead of orbiting planets.
 
 import math
 
-from features import (
+from AI_stuff.features import (
     CENTER,
     MAX_PLANETS,
     P_ID,

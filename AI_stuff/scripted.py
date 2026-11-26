@@ -35,8 +35,8 @@ Kaggle submission.
 import math
 import random
 
-from actions import fleet_speed
-from features import (
+from AI_stuff.actions import fleet_speed
+from AI_stuff.features import (
     CENTER,
     F_OWNER,
     F_SHIPS,

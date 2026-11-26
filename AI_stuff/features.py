@@ -187,8 +187,8 @@ def ship_totals(obs):
 # ids are never features.
 # =============================================================================================
 
-from forecast import BUCKETS, N_BUCKETS  # noqa: E402  (kept next to the code that uses it)
-from sim import MAX_COMET_PATH, copy_state, make_state, planet_end_positions  # noqa: E402
+from AI_stuff.forecast import BUCKETS, N_BUCKETS  # noqa: E402  (kept next to the code that uses it)
+from AI_stuff.sim import MAX_COMET_PATH, copy_state, make_state, planet_end_positions  # noqa: E402
 
 N_SLOTS = 44           # planet slots per state: up to 40 planets + 4 comets
 N_CLASSES = 5          # owner classes, see owner_class

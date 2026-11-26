@@ -16,7 +16,7 @@ into "me / enemies" from one player's point of view.
 
 import numpy as np
 
-from sim import HIT_PLANET, P_ID, P_OWNER, P_PROD, P_SHIPS, F_OWNER, F_SHIPS, simulate_turn
+from AI_stuff.sim import HIT_PLANET, P_ID, P_OWNER, P_PROD, P_SHIPS, F_OWNER, F_SHIPS, simulate_turn
 
 HORIZON = 50   # turns simulated ahead
 # Inclusive ranges of "turns ahead"; 13 buckets.

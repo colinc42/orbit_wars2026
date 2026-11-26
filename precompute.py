@@ -30,9 +30,9 @@ from pathlib import Path
 
 import numpy as np
 
-from forecast import N_BUCKETS, forecast
-from replay import Replay
-from sim import make_state
+from AI_stuff.forecast import N_BUCKETS, forecast
+from AI_stuff.replay import Replay
+from AI_stuff.sim import make_state
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_REPLAYS = ROOT / "replay_memory"
