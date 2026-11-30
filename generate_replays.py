@@ -1,40 +1,8 @@
-"""Generate a replay memory: thousands of fully recorded Orbit Wars games.
+"""Generate recorded Orbit Wars replays into replay_memory/.
 
-
-    python generate_replays.py                         # 15,000 games or 2 GB, whichever comes first
-    python generate_replays.py --games 200 --out replay_memory_small
-    python generate_replays.py --max-gb 1 --workers 8
-    python generate_replays.py --plan 20               # just print the first 20 planned games
-
-
-Games are played by the scripted agents in orbit_rl/scripted.py plus Kaggle's
-built-in `random` and `starter`, in many different mixtures:
-
-
-  players   40% two-player (15% of those an agent against itself),
-            60% four-player (four different agents / two pairs / any four)
-  noise     35% of games are played exactly as scripted; in the rest each
-            player independently plays as written (40%), with a few random
-            mistakes (40%), or with many (20%) - see scripted.noisy
-  start     80% the normal opening, 20% a random made-up mid-game position
-            (planets already handed out with random garrisons), so the data
-            covers big, contested positions and not only openings
-
-
-Game i uses map seed `--seed + i` and its plan depends only on (--seed, i), so
-a run can be interrupted and resumed, and any single game can be regenerated
-exactly. Output:
-
-
-  <out>/games/000/g0000042.npz   one game per file (format: orbit_rl/replay.py)
-  <out>/index.jsonl              one line per game: agents, noise, result, size
-  <out>/summary.json             totals, written at the end
-
-
-The --max-gb limit is strict: a game that would take the folder over it is
-deleted and the run stops.
+    python generate_replays.py --games 15000 --max-gb 2.0 --workers 8
+    python generate_replays.py --plan 20     # preview the first 20 matchups
 """
-
 
 import argparse
 import json
@@ -45,14 +13,10 @@ from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
-
 from replay import play_recorded, save_replay
-
 
 ROOT = Path(__file__).resolve().parent
 
-
-# How often each agent is drawn into a game (relative weights).
 AGENT_WEIGHTS = {
     "nearest-sniper": 3.0,
     "lead-sniper": 3.0,
@@ -71,13 +35,10 @@ AGENT_WEIGHTS = {
 }
 
 
-
-
 def plan_game(index, base_seed=0):
-    """Decide who plays game `index`, and how. Depends only on its arguments."""
+    """Deterministically plan players, noise rates, and start mode for game `index`."""
     rng = random.Random(f"plan-{base_seed}-{index}")
     names, weights = list(AGENT_WEIGHTS), list(AGENT_WEIGHTS.values())
-
 
     def distinct(k):
         chosen = []
@@ -86,7 +47,6 @@ def plan_game(index, base_seed=0):
             if name not in chosen:
                 chosen.append(name)
         return chosen
-
 
     r = rng.random()
     if rng.random() < 0.4:
@@ -99,7 +59,6 @@ def plan_game(index, base_seed=0):
     else:
         agents = rng.choices(names, weights, k=4)
 
-
     clean_game = rng.random() < 0.35
     noise = []
     for _ in agents:
@@ -111,7 +70,6 @@ def plan_game(index, base_seed=0):
         else:
             noise.append(round(rng.uniform(0.15, 0.5), 3))
 
-
     return {
         "index": index,
         "seed": base_seed + index,
@@ -121,16 +79,11 @@ def plan_game(index, base_seed=0):
     }
 
 
-
-
 def game_path(out, index):
     return Path(out) / "games" / f"{index // 1000:03d}" / f"g{index:07d}.npz"
 
 
-
-
 def run_game(job):
-    """Worker: play and save one game, return its index line."""
     plan, out = job
     arrays = play_recorded(plan["agents"], plan["seed"], plan["noise"], plan["start"])
     path = game_path(out, plan["index"])
@@ -148,10 +101,7 @@ def run_game(job):
     }
 
 
-
-
 def read_index(out):
-    """Games already finished in `out` (for resuming), keyed by index."""
     done = {}
     index_file = out / "index.jsonl"
     if index_file.exists():
@@ -161,8 +111,6 @@ def read_index(out):
                 if (out / row["file"]).exists():
                     done[row["index"]] = row
     return done
-
-
 
 
 def summarise(rows):
@@ -189,18 +137,15 @@ def summarise(rows):
     }
 
 
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--games", type=int, default=15000, help="number of games to have in the folder")
-    ap.add_argument("--max-gb", type=float, default=2.0, help="hard limit on the folder's size")
+    ap.add_argument("--games", type=int, default=15000)
+    ap.add_argument("--max-gb", type=float, default=2.0)
     ap.add_argument("--out", default="replay_memory")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
-    ap.add_argument("--seed", type=int, default=0, help="base seed; game i uses map seed SEED + i")
-    ap.add_argument("--plan", type=int, metavar="N", help="print the first N planned games and exit")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--plan", type=int, metavar="N")
     args = ap.parse_args()
-
 
     if args.plan:
         for i in range(args.plan):
@@ -208,7 +153,6 @@ def main():
             players = "  ".join(f"{a}{'~' + str(e) if e else ''}" for a, e in zip(p["agents"], p["noise"]))
             print(f"{i:6d}  {p['start']:9s}  {players}")
         return
-
 
     out = (ROOT / args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -218,9 +162,7 @@ def main():
     done = read_index(out)
     used = sum(r["bytes"] for r in done.values())
     todo = [i for i in range(args.games) if i not in done]
-    print(f"{len(done)} games ({used / 1024**2:.0f} MB) already in {out}; {len(todo)} to play "
-          f"on {args.workers} workers, limit {args.max_gb:g} GB")
-
+    print(f"{len(done)} games ({used / 1024**2:.0f} MB) in {out}; {len(todo)} to play on {args.workers} workers")
 
     largest = max([r["bytes"] for r in done.values()] + [2 * 1024**2])
     failures, full = 0, False
@@ -231,7 +173,6 @@ def main():
         pending = {}
         try:
             while True:
-                # Only start a game if every game in flight could be the largest seen and still fit.
                 while not full and len(pending) < 2 * args.workers:
                     if used + (len(pending) + 1) * largest > budget:
                         full = True
@@ -248,7 +189,7 @@ def main():
                     plan = pending.pop(future)
                     try:
                         row = future.result()
-                    except Exception as e:  # one bad game shouldn't end the run
+                    except Exception as e:
                         failures += 1
                         print(f"  game {plan['index']} failed: {e!r}")
                         continue
@@ -265,33 +206,20 @@ def main():
                 if time.time() - last_report > 10:
                     last_report = time.time()
                     rate = (len(done) - (args.games - len(todo))) / (last_report - started)
-                    print(f"  {len(done):6d}/{args.games} games  {used / 1024**2:7.0f} MB  "
-                          f"{rate:5.1f} games/s  {new_states / (last_report - started):6.0f} states/s", flush=True)
+                    print(
+                        f"  {len(done):6d}/{args.games} games  {used / 1024**2:7.0f} MB  "
+                        f"{rate:5.1f} games/s  {new_states / (last_report - started):6.0f} states/s",
+                        flush=True,
+                    )
         except KeyboardInterrupt:
-            print("Interrupted - finished games are kept; run again to resume.")
+            print("Interrupted — finished games are kept; run again to resume.")
             for future in pending:
                 future.cancel()
-
 
     summary = summarise([done[i] for i in sorted(done)])
     summary.update(seed=args.seed, max_gb=args.max_gb, failures=failures, seconds=round(time.time() - started, 1))
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-
-
-    print(f"\n{summary['games']} games, {summary['states']:,} states, {summary['orders']:,} orders, "
-          f"{summary['bytes'] / 1024**3:.2f} GB in {out}")
-    print(f"  2-player {summary['two_player_games']}, 4-player {summary['four_player_games']}, "
-          f"scrambled start {summary['scrambled_start_games']}, with noise {summary['games_with_noise']}, "
-          f"reached step limit {summary['games_to_step_limit']}")
-    if full:
-        print(f"  Stopped at the {args.max_gb:g} GB limit before reaching {args.games} games.")
-    if failures:
-        print(f"  {failures} games failed (see messages above).")
-    print(f"  {'agent':16s} seats   wins")
-    for name, s in summary["agents"].items():
-        print(f"  {name:16s} {s['seats']:5d}  {s['wins']:5d}")
-
-
+    print(f"\n{summary['games']} games, {summary['states']:,} states, {summary['bytes'] / 1024**3:.2f} GB in {out}")
 
 
 if __name__ == "__main__":
