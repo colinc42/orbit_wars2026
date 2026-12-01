@@ -13,7 +13,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     from kaggle_environments.envs.orbit_wars import orbit_wars as ow
     from kaggle_environments.utils import Struct
 
-from scripted import SCRIPTED
+from functions.scripted import SCRIPTED
 
 DEFAULT_CONFIG = {"episodeSteps": 500, "actTimeout": 1, "shipSpeed": 6.0, "cometSpeed": 4.0}
 

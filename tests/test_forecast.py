@@ -19,10 +19,10 @@ import numpy as np
 import pytest
 
 from conftest import sample_games
-from forecast import HORIZON, forecast
-from replay import Replay
-from sim import (BOARD_SIZE, CENTER, F_ANGLE, F_ID, F_OWNER, F_SHIPS, F_X, F_Y, P_ID, P_RADIUS, P_X, P_Y,
-                 SUN_RADIUS, fleet_speed, make_state, point_to_segment_distance, swept_pair_hit)
+from functions.forecast import HORIZON, forecast
+from functions.replay import Replay
+from functions.sim import (BOARD_SIZE, CENTER, F_ANGLE, F_ID, F_OWNER, F_SHIPS, F_X, F_Y, P_ID, P_RADIUS, P_X, P_Y,
+                           SUN_RADIUS, fleet_speed, make_state, point_to_segment_distance, swept_pair_hit)
 
 GAMES_PER_GROUP = 5        # 8 groups -> 40 games, every state of each
 TRUTH_MARGIN = 1e-3        # extra reach when reading collisions off float32 recordings (error ~1e-5)

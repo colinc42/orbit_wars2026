@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import REPLAY_ROOT, read_index
-from features import (
+from functions.features import (
     CURRENT_FEATS,
     GLOBAL_FEATS,
     INCOMING_FEATS,
@@ -18,8 +18,8 @@ from features import (
     planet_tokens,
     start_turns,
 )
-from forecast import N_BUCKETS, forecast_path, load_forecast
-from replay import Replay
+from functions.forecast import N_BUCKETS, forecast_path, load_forecast
+from functions.replay import Replay
 
 ME, ENEMY_OPPOSITE = 0, 2
 

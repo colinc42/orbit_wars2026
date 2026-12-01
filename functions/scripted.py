@@ -8,7 +8,7 @@ mistakes (used by `generate_replays.py`).
 import math
 import random
 
-from sim import (
+from functions.sim import (
     CENTER,
     F_ANGLE,
     F_OWNER,

@@ -23,7 +23,7 @@ import math
 
 import numpy as np
 
-from sim import (
+from functions.sim import (
     BOARD_SIZE,
     CENTER,
     LAUNCH_CLEARANCE,

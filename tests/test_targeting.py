@@ -3,9 +3,9 @@
 import pytest
 
 from conftest import sample_games
-from replay import Replay
-from sim import HIT_PLANET, P_ID, P_OWNER, P_SHIPS, make_state_from_obs, simulate_turn
-from targeting import TargetSolver, aim
+from functions.replay import Replay
+from functions.sim import HIT_PLANET, P_ID, P_OWNER, P_SHIPS, make_state_from_obs, simulate_turn
+from functions.targeting import TargetSolver, aim
 
 
 def _simulate_shot(obs, src_id, angle, ships, max_turns):

@@ -19,8 +19,8 @@ Both replay training (`planet_tokens` / `global_token`) and live game inference
 
 import numpy as np
 
-from forecast import BUCKETS, N_BUCKETS, forecast
-from sim import (
+from functions.forecast import BUCKETS, N_BUCKETS, forecast
+from functions.sim import (
     CENTER,
     F_OWNER,
     F_SHIPS,

@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 
 from conftest import sample_games
-from replay import Replay
-from sim import F_FROM, F_ID, F_OWNER, F_SHIPS, F_X, F_Y, P_ID, P_OWNER, P_SHIPS, P_X, P_Y, make_state, simulate_turn
+from functions.replay import Replay
+from functions.sim import F_FROM, F_ID, F_OWNER, F_SHIPS, F_X, F_Y, P_ID, P_OWNER, P_SHIPS, P_X, P_Y, make_state, simulate_turn
 
 POSITION_TOLERANCE = 1e-3   # recordings are float32
 

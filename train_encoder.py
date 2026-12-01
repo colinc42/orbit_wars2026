@@ -16,7 +16,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from dataset import ForecastDataset, collate
+from functions.dataset import ForecastDataset, collate
 from encoder import D_MODEL, MLP_RATIO, N_HEADS, N_LAYERS, EncoderPretrainer, StateEncoder
 
 ROOT = Path(__file__).resolve().parent

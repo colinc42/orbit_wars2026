@@ -8,10 +8,10 @@ import torch
 from conftest import REPLAY_ROOT, read_index
 from critic import Critic, critic_loss
 from encoder import StateEncoder
-from fastsim import FastGame
+from functions.fastsim import FastGame
+from functions.precompute import resolve_game_targets
+from functions.replay import Replay
 from policy import ActionProposer, ReactiveAgent, policy_loss
-from precompute import resolve_game_targets
-from replay import Replay
 
 
 def _fake_batch(B=4):

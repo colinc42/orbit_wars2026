@@ -8,14 +8,17 @@ import argparse
 import json
 import os
 import random
+import sys
 import time
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
-from replay import play_recorded, save_replay
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-ROOT = Path(__file__).resolve().parent
+from functions.replay import play_recorded, save_replay
 
 AGENT_WEIGHTS = {
     "nearest-sniper": 3.0,

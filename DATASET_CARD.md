@@ -1,13 +1,13 @@
 # Dataset Card: `ForecastDataset`
 
-`dataset.ForecastDataset` streams shuffled training samples from `replay_memory/`.
+`functions.dataset.ForecastDataset` streams shuffled training samples from `replay_memory/`.
 Each sample is **one player's canonical view of one state**, packed into fixed-size
 arrays: 44 planet tokens, 1 global token, outcome targets, and per-planet launch
 targets for auxiliary behavior cloning.
 
 ```python
 from torch.utils.data import DataLoader
-from dataset import ForecastDataset, collate
+from functions.dataset import ForecastDataset, collate
 
 loader = DataLoader(ForecastDataset("replay_memory", "train"), batch_size=256,
                     collate_fn=collate, num_workers=4)

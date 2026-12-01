@@ -26,9 +26,9 @@ from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
 from encoder import D_MODEL, load_encoder, mlp
-from features import obs_to_tokens, start_turns
-from sim import P_ID, P_OWNER, P_SHIPS
-from targeting import TargetSolver
+from functions.features import obs_to_tokens, start_turns
+from functions.sim import P_ID, P_OWNER, P_SHIPS
+from functions.targeting import TargetSolver
 
 ROOT = Path(__file__).resolve().parent
 REPLAYS = ROOT / "replay_memory"
@@ -307,7 +307,7 @@ def evaluate(encoder, policy, batches, device):
 
 
 def main():
-    from dataset import ForecastDataset, collate
+    from functions.dataset import ForecastDataset, collate
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--replays", default=str(REPLAYS))

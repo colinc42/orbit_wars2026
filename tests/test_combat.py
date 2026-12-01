@@ -4,7 +4,7 @@ sim.combat(garrison_owner, garrison_ships, arriving) -> (owner, ships), where
 `arriving` maps owner -> ships landing this turn. -1 is neutral.
 """
 
-from sim import combat
+from functions.sim import combat
 
 
 def test_single_attacker_captures():

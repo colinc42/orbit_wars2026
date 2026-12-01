@@ -22,11 +22,11 @@ import numpy as np
 import torch
 from torch.utils.data import IterableDataset, get_worker_info
 
-from features import N_SLOTS, global_token, planet_tokens
-from forecast import forecast_path, load_forecast
-from precompute import action_targets_path, load_action_targets
-from replay import Replay
-from sim import P_ID, P_OWNER, P_SHIPS, make_state
+from functions.features import N_SLOTS, global_token, planet_tokens
+from functions.forecast import forecast_path, load_forecast
+from functions.precompute import action_targets_path, load_action_targets
+from functions.replay import Replay
+from functions.sim import P_ID, P_OWNER, P_SHIPS, make_state
 
 VALIDATION_EVERY = 10    # index % 10 == 0 -> validation
 POOL_SIZE = 32           # games kept in memory per DataLoader worker (~40 MB/worker)
@@ -267,6 +267,79 @@ class SequenceDataset(IterableDataset):
             sample["next_global"] = global_token(game, fc, t_next, player) # (20,) float32
             sample["dt"] = np.float32(t_next - t)                          # () float32
             sample["done"] = np.float32(t + h >= T - 1)                    # () float32
+            yield sample
+
+            slot[4] -= 1
+            if slot[4] == 0:
+                slot[:] = draw_entry()
+                slot[4] = self.samples_per_game
+
+
+DEFAULT_HORIZONS = (1, 2, 3, 5, 10, 25)
+
+
+class MultiHorizonDataset(IterableDataset):
+    """Stream `(state_t, action_t, states_{t + h for h in horizons})` for world-model training.
+
+    Trains on ALL games (winning, losing, clean, and noisy) so the world model
+    learns the real consequences of both good moves and blunders.
+    """
+
+    def __init__(
+        self,
+        replay_root,
+        split="train",
+        horizons=DEFAULT_HORIZONS,
+        pool_size=24,
+        samples_per_game=128,
+        seed=0,
+    ):
+        self.root = Path(replay_root)
+        self.entries = _eligible_entries(self.root, split, include_targets=True)
+        if not self.entries:
+            raise ValueError(f"no eligible {split} games with forecasts & action targets under {self.root}")
+        self.horizons = tuple(horizons)
+        self.pool_size = min(pool_size, len(self.entries))
+        self.samples_per_game = samples_per_game
+        self.seed = seed
+
+    def __iter__(self):
+        worker = get_worker_info()
+        worker_id, n_workers = (worker.id, worker.num_workers) if worker else (0, 1)
+        rng = random.Random(f"mh-{self.seed}-{worker_id}")
+        entries = self.entries[worker_id::n_workers] or self.entries
+
+        def draw_entry():
+            game_file, players = rng.choice(entries)
+            game, fc, targets = _load_game_bundle(self.root, game_file, include_targets=True)
+            return [game, fc, targets, players, rng.randint(1, self.samples_per_game)]
+
+        pool = [draw_entry() for _ in range(self.pool_size)]
+        H = len(self.horizons)
+        while True:
+            slot = pool[rng.randrange(len(pool))]
+            game, fc, targets, players, _ = slot
+            T = len(game)
+            if T < 2:
+                slot[:] = draw_entry()
+                continue
+            t = rng.randrange(T - 1)
+            player = rng.choice(players)
+
+            sample = make_sample(game, fc, t, player, action_targets=targets)
+            fut_p, fut_m, fut_g, fut_valid = [], [], [], []
+            for h in self.horizons:
+                t_k = min(t + h, T - 1)
+                p_k, m_k, _ = planet_tokens(game, fc, t_k, player)
+                fut_p.append(p_k)
+                fut_m.append(m_k)
+                fut_g.append(global_token(game, fc, t_k, player))
+                fut_valid.append(t + h < T)
+
+            sample["fut_planets"] = np.stack(fut_p, axis=0)                # (H, 44, 146) float32
+            sample["fut_pmask"] = np.stack(fut_m, axis=0)                  # (H, 44) bool
+            sample["fut_global"] = np.stack(fut_g, axis=0)                 # (H, 20) float32
+            sample["fut_valid"] = np.array(fut_valid, dtype=bool)          # (H,) bool
             yield sample
 
             slot[4] -= 1

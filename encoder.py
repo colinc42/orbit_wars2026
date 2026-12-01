@@ -32,7 +32,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from features import (
+from functions.features import (
     COL_FORECAST_START,
     COL_OWNER_END,
     COL_OWNER_START,
@@ -46,7 +46,7 @@ from features import (
     PRODUCTION_SCALE,
     SHIP_SCALE,
 )
-from sim import SUN_RADIUS
+from functions.sim import SUN_RADIUS
 
 D_MODEL = 128
 N_LAYERS = 4

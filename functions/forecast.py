@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from sim import F_OWNER, F_SHIPS, HIT_PLANET, P_ID, P_OWNER, P_PROD, P_SHIPS, simulate_turn
+from functions.sim import F_OWNER, F_SHIPS, HIT_PLANET, P_ID, P_OWNER, P_PROD, P_SHIPS, simulate_turn
 
 HORIZON = 50
 BUCKETS = [

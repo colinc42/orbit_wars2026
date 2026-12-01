@@ -10,16 +10,21 @@ import argparse
 import json
 import math
 import os
+import sys
 import time
 from multiprocessing import Pool
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import numpy as np
 from numba import njit
 
-from forecast import N_BUCKETS, forecast, forecast_path, load_forecast
-from replay import Replay
-from sim import (
+from functions.forecast import N_BUCKETS, forecast, forecast_path, load_forecast
+from functions.replay import Replay
+from functions.sim import (
     LAUNCH_CLEARANCE,
     P_ID,
     P_RADIUS,
@@ -30,7 +35,6 @@ from sim import (
     swept_pair_hit,
 )
 
-ROOT = Path(__file__).resolve().parent
 DEFAULT_REPLAYS = ROOT / "replay_memory"
 REPORT_EVERY = 10
 

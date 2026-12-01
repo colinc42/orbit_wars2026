@@ -127,7 +127,7 @@ def evaluate(encoder, critic, batches, device):
 
 
 def main():
-    from dataset import SequenceDataset, collate
+    from functions.dataset import SequenceDataset, collate
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--replays", default=str(REPLAYS))

@@ -128,8 +128,8 @@ def scramble_start(game, rng):
 
 def play_recorded(agents, seed, noise=None, start="standard"):
     """Play one full recorded game and return its .npz array dict."""
-    from fastsim import FastGame, as_callable
-    from scripted import noisy
+    from functions.fastsim import FastGame, as_callable
+    from functions.scripted import noisy
 
     noise = list(noise) if noise is not None else [0.0] * len(agents)
     random.seed(seed)
