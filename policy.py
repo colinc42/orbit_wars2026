@@ -38,8 +38,16 @@ DEFAULT_OUT = ROOT / "checkpoints" / "policy.pt"
 FRACTIONS = (0.15, 0.30, 0.50, 0.70, 0.85, 1.00)
 N_FRACTIONS = len(FRACTIONS)
 
-# Strong, purposeful bots to imitate (excludes passive, random, sweeper, trickler, un-led nearest-sniper)
+# Strong, purposeful bots & high-level players to imitate
 STRONG_AGENTS = (
+    "kaggle-top10",
+    "planner",
+    "1step",
+    "subham_v18",
+    "subham_v16",
+    "subham_v14",
+    "neekhil_v2",
+    "kvatsa5",
     "lead-sniper",
     "comet-chaser",
     "hunter",

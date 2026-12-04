@@ -1,0 +1,270 @@
+{
+  "anchor": {
+    "subham_v14": 1224.0
+  },
+  "elos": {
+    "subham_v14": 1224.0,
+    "comet-chaser": 1089.9,
+    "economist": 935.5,
+    "kvatsa5": 141.9,
+    "lead-sniper": 1069.8,
+    "neekhil_v2": 1322.7,
+    "starter": 452.9,
+    "subham_v16": 1302.3,
+    "subham_v18": 1322.7
+  },
+  "records": [
+    {
+      "a": "starter",
+      "b": "economist",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "comet-chaser",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "lead-sniper",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "kvatsa5",
+      "wins_a": 5,
+      "wins_b": 1,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "neekhil_v2",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "subham_v14",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "subham_v18",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "comet-chaser",
+      "wins_a": 3,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "lead-sniper",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "kvatsa5",
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "neekhil_v2",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "subham_v14",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "subham_v18",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "lead-sniper",
+      "wins_a": 4,
+      "wins_b": 2,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "kvatsa5",
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "neekhil_v2",
+      "wins_a": 2,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "subham_v14",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "subham_v16",
+      "wins_a": 3,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "subham_v18",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "kvatsa5",
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "neekhil_v2",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "subham_v14",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "subham_v16",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "subham_v18",
+      "wins_a": 3,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "neekhil_v2",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "subham_v14",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "subham_v18",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "neekhil_v2",
+      "b": "subham_v14",
+      "wins_a": 3,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "neekhil_v2",
+      "b": "subham_v16",
+      "wins_a": 4,
+      "wins_b": 2,
+      "ties": 0
+    },
+    {
+      "a": "neekhil_v2",
+      "b": "subham_v18",
+      "wins_a": 3,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "subham_v14",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "subham_v14",
+      "b": "subham_v18",
+      "wins_a": 2,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "subham_v16",
+      "b": "subham_v18",
+      "wins_a": 2,
+      "wins_b": 4,
+      "ties": 0
+    }
+  ]
+}

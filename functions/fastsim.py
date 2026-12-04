@@ -13,13 +13,24 @@ with contextlib.redirect_stdout(io.StringIO()):
     from kaggle_environments.envs.orbit_wars import orbit_wars as ow
     from kaggle_environments.utils import Struct
 
+from pathlib import Path
+
+from functions.competitors import list_competitors, load_competitor
 from functions.scripted import SCRIPTED
 
 DEFAULT_CONFIG = {"episodeSteps": 500, "actTimeout": 1, "shipSpeed": 6.0, "cometSpeed": 4.0}
 
 
 def as_callable(spec):
-    """Turn an agent name ('random', 'starter', or a key in SCRIPTED) or callable into `agent(obs, config)`."""
+    """Turn an agent spec into a fresh callable `agent(obs, config)`.
+
+    Supported specs:
+      - callable (returned as-is)
+      - 'random', 'starter' (Kaggle built-ins)
+      - any name in `functions/scripted.py` (e.g. 'lead-sniper', 'economist')
+      - any competitor in `functions/competitors/` (e.g. 'subham_v14', 'subham_v18', 'neekhil_v2', 'kvatsa5')
+      - path to any Kaggle submission `.py` file
+    """
     if callable(spec):
         return spec
     if spec in ow.agents:
@@ -27,6 +38,8 @@ def as_callable(spec):
         return lambda obs, config=None: builtin(obs)
     if spec in SCRIPTED:
         return SCRIPTED[spec]
+    if spec in list_competitors() or (isinstance(spec, str) and spec.endswith(".py") and Path(spec).exists()):
+        return load_competitor(spec)
     raise ValueError(f"Unknown agent spec: {spec!r}")
 
 

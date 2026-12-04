@@ -126,23 +126,32 @@ def scramble_start(game, rng):
             p[5] = max(1, min(500, int(rng.lognormvariate(3.0, 1.0) * strength[p[1]])))
 
 
-def play_recorded(agents, seed, noise=None, start="standard"):
-    """Play one full recorded game and return its .npz array dict."""
-    from functions.fastsim import FastGame, as_callable
+def play_and_record(agent_names, callables, seed, noise=None, start="standard", source="recorded", extra_meta=None):
+    """Play one full game with arbitrary callables and return `(arrays, meta, rewards, step_count)`.
+
+    Works with any mix of neural agents (`planner`, `reactive`), Kaggle competitors
+    (`subham_v14`, `neekhil_v2`, ...), scripted bots, and self-play.
+    """
+    from functions.fastsim import FastGame
     from functions.scripted import noisy
 
-    noise = list(noise) if noise is not None else [0.0] * len(agents)
+    noise = list(noise) if noise is not None else [0.0] * len(callables)
     random.seed(seed)
-    game = FastGame(len(agents), seed=seed)
+    game = FastGame(len(callables), seed=seed)
     if start == "scrambled":
         scramble_start(game, random.Random(f"scramble-{seed}"))
     elif start != "standard":
         raise ValueError(f"Unknown start {start!r}")
 
-    players = [
-        noisy(as_callable(spec), eps, f"noise-{seed}-{i}") if eps > 0 else as_callable(spec)
-        for i, (spec, eps) in enumerate(zip(agents, noise))
-    ]
+    players = []
+    for i, (fn, eps) in enumerate(zip(callables, noise)):
+        if hasattr(fn, "reset"):
+            try:
+                fn.reset(seed=seed + i)
+            except TypeError:
+                fn.reset()
+        players.append(noisy(fn, eps, f"noise-{seed}-{i}") if eps > 0 else fn)
+
     recorder = Recorder(game)
     config = game.env.configuration
     while True:
@@ -160,9 +169,10 @@ def play_recorded(agents, seed, noise=None, start="standard"):
         "format_version": FORMAT_VERSION,
         "seed": seed,
         "n_players": game.n_players,
-        "agents": list(agents),
+        "agents": list(agent_names),
         "noise": noise,
         "start": start,
+        "source": source,
         "n_states": game.step_count + 1,
         "n_base_planets": recorder.n_base_planets,
         "angular_velocity": game.shared.angular_velocity,
@@ -173,7 +183,82 @@ def play_recorded(agents, seed, noise=None, start="standard"):
         "final_scores": scores,
         "winner": scores.index(best) if best > 0 and scores.count(best) == 1 else -1,
     }
-    return recorder.arrays(meta)
+    if extra_meta:
+        meta.update(extra_meta)
+    return recorder.arrays(meta), meta, game.rewards, game.step_count
+
+
+def play_recorded(agents, seed, noise=None, start="standard"):
+    """Play one full game from agent spec names and return its .npz array dict."""
+    from functions.fastsim import as_callable
+
+    callables = [as_callable(spec) for spec in agents]
+    arrays, _, _, _ = play_and_record(agents, callables, seed, noise=noise, start=start, source="scripted")
+    return arrays
+
+
+def next_replay_index(replay_root):
+    """Return max existing game index in `index.jsonl` + 1 (0 if empty)."""
+    index_file = Path(replay_root) / "index.jsonl"
+    if not index_file.exists():
+        return 0
+    max_idx = -1
+    with open(index_file, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                idx = json.loads(line).get("index", -1)
+                if idx > max_idx:
+                    max_idx = idx
+    return max_idx + 1
+
+
+def replay_game_path(replay_root, index):
+    return Path(replay_root) / "games" / f"{index // 1000:03d}" / f"g{index:07d}.npz"
+
+
+def append_replay(replay_root, arrays, index=None, precompute_now=True):
+    """Append one recorded game to `replay_memory/`, updating `index.jsonl` and optionally
+    precomputing its forecast + action targets immediately so it is ready for training.
+
+    Returns the index row dict written to `index.jsonl`.
+    """
+    root = Path(replay_root)
+    root.mkdir(parents=True, exist_ok=True)
+    if index is None:
+        index = next_replay_index(root)
+
+    path = replay_game_path(root, index)
+    size = save_replay(path, arrays)
+    meta = json.loads(str(arrays["meta"]))
+    rel_file = path.relative_to(root).as_posix()
+
+    if precompute_now:
+        from functions.forecast import forecast_path
+        from functions.precompute import _save_atomic, action_targets_path, forecast_game, resolve_game_targets
+
+        game = Replay(path)
+        _save_atomic(forecast_path(root, rel_file), forecast_game(game))
+        _save_atomic(action_targets_path(root, rel_file), resolve_game_targets(game))
+
+    row = {
+        "index": index,
+        "seed": meta["seed"],
+        "agents": meta["agents"],
+        "noise": meta.get("noise", [0.0] * meta["n_players"]),
+        "start": meta.get("start", "standard"),
+        "source": meta.get("source", "recorded"),
+        "file": rel_file,
+        "bytes": size,
+        "n_states": meta["n_states"],
+        "orders": int(len(arrays["action_step"])),
+        "rewards": meta["rewards"],
+        "final_scores": meta["final_scores"],
+        "winner": meta["winner"],
+    }
+    with open(root / "index.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
 
 
 def save_replay(path, arrays):
