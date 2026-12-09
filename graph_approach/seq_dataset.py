@@ -40,7 +40,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from dataset import (
+from functions.dataset import (
     POOL_SIZE,
     SAMPLES_PER_GAME,
     SHARE_AHEAD,
@@ -48,8 +48,8 @@ from dataset import (
     _launch_targets,
     _load_game_bundle,
 )
-from features import global_token, planet_tokens
-from sim import make_state
+from functions.features import global_token, planet_tokens
+from functions.sim import make_state
 
 
 def _window_steps(t_end, window, n_states):

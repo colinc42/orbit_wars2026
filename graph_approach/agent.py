@@ -30,13 +30,13 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from critic import load_critic
-from eval_bots import OPPONENTS_2P, play_2p_match, play_4p_match
-from features import obs_to_tokens, start_turns
+from functions.eval_bots import SCRIPTED_OPPONENTS, play_2p_match, play_4p_match
+from functions.features import obs_to_tokens, start_turns
 from graph_approach.graph_encoder import load_graph_encoder
 from graph_approach.world_model import load_world_model
 from policy import FRACTIONS, load_policy
-from sim import P_ID, P_OWNER, P_SHIPS
-from targeting import TargetSolver
+from functions.sim import P_ID, P_OWNER, P_SHIPS
+from functions.targeting import TargetSolver
 
 CKPT_DIR = _GRAPH_DIR / "checkpoints"
 
@@ -92,6 +92,45 @@ class GraphAgent:
         self.turns = None
         self.prev_state = None
         self.last_aux = None
+
+    @classmethod
+    def from_checkpoints(
+        cls,
+        ckpt_dir=CKPT_DIR,
+        device="cpu",
+        n_players=2,
+        lookahead=True,
+        sample_gate=True,
+        gate_threshold=0.20,
+        num_candidates=16,
+        plan_horizon=3,
+        horizon_discount=0.95,
+        propose_temp=1.0,
+        rollout_policy=False,
+        seed=0,
+    ):
+        """Load trained LGN-V1 checkpoints from `ckpt_dir` into a ready-to-run `GraphAgent`."""
+        ckpt_dir = Path(ckpt_dir)
+        encoder = load_graph_encoder(ckpt_dir / "graph_encoder.pt", device=device)
+        policy = load_policy(ckpt_dir / "policy.pt", device=device)
+        world_model = load_world_model(ckpt_dir / "world_model.pt", device=device) if lookahead else None
+        critic = load_critic(ckpt_dir / "critic.pt", device=device) if lookahead else None
+        return cls(
+            encoder=encoder,
+            policy=policy,
+            world_model=world_model,
+            critic=critic,
+            n_players=n_players,
+            device=device,
+            sample_gate=sample_gate,
+            gate_threshold=gate_threshold,
+            num_candidates=num_candidates,
+            plan_horizon=plan_horizon,
+            horizon_discount=horizon_discount,
+            propose_temp=propose_temp,
+            rollout_policy=rollout_policy,
+            seed=seed,
+        )
 
     @property
     def uses_lookahead(self):
@@ -271,8 +310,9 @@ def main():
 
     started = time.time()
     total_w = total_g = 0
-    for name in OPPONENTS_2P:
-        w, t, avg_len = play_2p_match(agent_2p, name, n_games=args.games)
+    label = "graph_planner" if want_lookahead else "graph_reactive"
+    for name in SCRIPTED_OPPONENTS:
+        w, _, t, avg_len = play_2p_match(agent_2p, label, name, n_games=args.games, save_replays=False)
         total_w += w
         total_g += args.games
         print(f"  {name:16s}  {w:3d}/{args.games:<4d}  {100 * w / args.games:5.1f}%  {t:4d}  {avg_len:9.1f}", flush=True)
@@ -280,7 +320,7 @@ def main():
     print(f"  {'OVERALL 2P':16s}  {total_w:3d}/{total_g:<4d}  {100 * total_w / total_g:5.1f}%")
 
     agent_4p = GraphAgent(n_players=4, **common_kwargs)
-    w4 = play_4p_match(agent_4p, n_games=args.games)
+    w4 = play_4p_match(agent_4p, label, n_games=args.games, save_replays=False)
     print(f"  {'4P (top bots)':16s}  {w4:3d}/{args.games:<4d}  {100 * w4 / args.games:5.1f}%  (chance = 25.0%)")
     print(f"Done in {time.time() - started:.1f} s")
 

@@ -32,7 +32,7 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from encoder import mlp
-from features import N_SLOTS
+from functions.features import N_SLOTS
 from graph_approach.graph_encoder import D_MODEL, N_HEADS, GraphBlock
 
 

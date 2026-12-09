@@ -1,21 +1,22 @@
 """Generate custom replay memories from any selection of opponents (including self-play).
 
-Supports our trained neural models (`planner`, `1step`, `reactive`), downloaded Kaggle
-competitors (`subham_v14`, `subham_v16`, `subham_v18`, `neekhil_v2`, `kvatsa5`), any
-`.py` Kaggle submission, and built-in/scripted bots (`lead-sniper`, `economist`, ...).
+Supports both neural architectures (`planner`, `1step`, `reactive`, `graph_planner`,
+`graph_1step`, `graph_reactive`), downloaded Kaggle competitors (`ender`, `luca`,
+`subham_v14`, `subham_v16`, `ykhnkf`, `mors_v45`, ...), any `.py` Kaggle submission,
+and built-in/scripted bots (`lead-sniper`, `economist`, ...).
 
 Examples:
   # 50 games of planner self-play (2-player):
   .venv\\Scripts\\python functions\\generate_custom_replays.py --games 50 --opponents planner,planner
 
-  # 100 games of planner sparring against strong Kaggle competitors:
-  .venv\\Scripts\\python functions\\generate_custom_replays.py --games 100 --opponents planner --pool subham_v14,subham_v16,neekhil_v2
+  # 50 games of graph_planner sparring against top Kaggle competitors:
+  .venv\\Scripts\\python functions\\generate_custom_replays.py --games 50 --opponents graph_planner --pool luca,ender,subham_v18,mors_v45
 
   # 40 four-player games drawn from a custom pool:
-  .venv\\Scripts\\python functions\\generate_custom_replays.py --games 40 --players 4 --pool planner,subham_v14,subham_v16,lead-sniper
+  .venv\\Scripts\\python functions\\generate_custom_replays.py --games 40 --players 4 --pool graph_planner,luca,subham_v16,lead-sniper
 
   # Pure CPU bot-vs-bot generation in parallel across 6 workers:
-  .venv\\Scripts\\python functions\\generate_custom_replays.py --games 100 --pool subham_v14,subham_v16,kvatsa5,lead-sniper --workers 6
+  .venv\\Scripts\\python functions\\generate_custom_replays.py --games 100 --pool subham_v14,subham_v16,ykhnkf,lead-sniper --workers 6
 """
 
 import argparse
@@ -38,31 +39,95 @@ from functions.replay import append_replay, next_replay_index, play_and_record
 from policy import ReactiveAgent, load_policy
 
 CKPT_DIR = ROOT / "checkpoints"
+GRAPH_CKPT_DIR = ROOT / "graph_approach" / "checkpoints"
 DEFAULT_REPLAYS = ROOT / "replay_memory"
-NEURAL_SPECS = {"planner", "1step", "reactive"}
+ROOT_NEURAL_SPECS = {"planner", "1step", "reactive"}
+GRAPH_NEURAL_SPECS = {"graph_planner", "graph_1step", "graph_reactive"}
+NEURAL_SPECS = ROOT_NEURAL_SPECS | GRAPH_NEURAL_SPECS
 
 
-def build_agent(spec, n_players, device="cpu", candidates=16, ckpt_dir=CKPT_DIR, cache=None):
-    """Resolve any neural spec (`planner`, `1step`, `reactive`) or bot/competitor spec."""
+def build_agent(
+    spec,
+    n_players,
+    device="cpu",
+    candidates=16,
+    ckpt_dir=CKPT_DIR,
+    graph_ckpt_dir=GRAPH_CKPT_DIR,
+    horizon=3,
+    threshold=None,
+    rollout_policy=False,
+    cache=None,
+):
+    """Resolve any neural spec (`planner`/`1step`/`reactive`/`graph_*`) or bot/competitor spec."""
     if spec not in NEURAL_SPECS:
         return as_callable(spec)
 
     # Share read-only frozen neural weights across seats (important for self-play!)
     cache = cache if cache is not None else {}
+    sample_gate = threshold is None
+    thresh = 0.20 if threshold is None else threshold
+
+    if spec in GRAPH_NEURAL_SPECS:
+        from critic import load_critic
+        from graph_approach.agent import GraphAgent
+        from graph_approach.graph_encoder import load_graph_encoder
+        from graph_approach.world_model import load_world_model
+
+        gdir = Path(graph_ckpt_dir)
+        if "graph_encoder" not in cache:
+            cache["graph_encoder"] = load_graph_encoder(gdir / "graph_encoder.pt", device=device)
+        if "graph_policy" not in cache:
+            cache["graph_policy"] = load_policy(gdir / "policy.pt", device=device)
+        if spec == "graph_reactive":
+            return GraphAgent(
+                encoder=cache["graph_encoder"],
+                policy=cache["graph_policy"],
+                n_players=n_players,
+                device=device,
+                sample_gate=sample_gate,
+                gate_threshold=thresh,
+            )
+        if "graph_world_model" not in cache:
+            cache["graph_world_model"] = load_world_model(gdir / "world_model.pt", device=device)
+        if "graph_critic" not in cache:
+            cache["graph_critic"] = load_critic(gdir / "critic.pt", device=device)
+        plan_h = 1 if spec == "graph_1step" else int(horizon)
+        return GraphAgent(
+            encoder=cache["graph_encoder"],
+            policy=cache["graph_policy"],
+            world_model=cache["graph_world_model"],
+            critic=cache["graph_critic"],
+            n_players=n_players,
+            device=device,
+            sample_gate=sample_gate,
+            gate_threshold=thresh,
+            num_candidates=candidates,
+            plan_horizon=plan_h,
+            rollout_policy=rollout_policy,
+        )
+
+    cdir = Path(ckpt_dir)
     if "encoder" not in cache:
-        cache["encoder"] = load_encoder(ckpt_dir / "encoder.pt", device=device)
+        cache["encoder"] = load_encoder(cdir / "encoder.pt", device=device)
     if "policy" not in cache:
-        cache["policy"] = load_policy(ckpt_dir / "policy.pt", device=device)
+        cache["policy"] = load_policy(cdir / "policy.pt", device=device)
 
     if spec == "reactive":
-        return ReactiveAgent(cache["encoder"], cache["policy"], n_players=n_players, device=device, sample_gate=True)
+        return ReactiveAgent(
+            cache["encoder"],
+            cache["policy"],
+            n_players=n_players,
+            device=device,
+            sample_gate=sample_gate,
+            gate_threshold=thresh,
+        )
 
     if "world_model" not in cache:
         from world_model import load_world_model
-        cache["world_model"] = load_world_model(ckpt_dir / "world_model.pt", device=device)
+        cache["world_model"] = load_world_model(cdir / "world_model.pt", device=device)
     if "critic" not in cache:
         from critic import load_critic
-        cache["critic"] = load_critic(ckpt_dir / "critic.pt", device=device)
+        cache["critic"] = load_critic(cdir / "critic.pt", device=device)
 
     weights = (1.0, 0.0, 0.0, 0.0, 0.0, 0.0) if spec == "1step" else DEFAULT_HORIZON_WEIGHTS
     return LatentPlannerAgent(
@@ -117,11 +182,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--games", type=int, default=20, help="number of games to generate")
     ap.add_argument("--players", type=int, choices=(2, 4), default=2, help="players per game (2 or 4)")
-    ap.add_argument("--opponents", default="", help="comma-separated fixed seats (e.g. 'planner,planner' or 'planner')")
+    ap.add_argument("--opponents", default="", help="comma-separated fixed seats (e.g. 'planner,planner' or 'graph_planner')")
     ap.add_argument("--pool", default="", help="comma-separated opponent pool to fill remaining seats")
     ap.add_argument("--noise", type=float, default=0.0, help="optional action mistake rate (0.0 = clean)")
     ap.add_argument("--scrambled-prob", type=float, default=0.0, help="fraction of games using scrambled mid-game starts")
-    ap.add_argument("--candidates", type=int, default=16, help="K candidate plans for planner/1step")
+    ap.add_argument("--candidates", type=int, default=16, help="K candidate plans for planner/1step/graph_planner")
+    ap.add_argument("--horizon", type=int, default=3, help="imagined rollout depth for graph_planner")
+    ap.add_argument("--graph-ckpt-dir", default=str(GRAPH_CKPT_DIR), help="checkpoint directory for graph_* agents")
     ap.add_argument("--out", default=str(DEFAULT_REPLAYS), help="replay_memory root folder")
     ap.add_argument("--source", default="custom", help="tag stored in index.jsonl['source']")
     ap.add_argument("--seed", type=int, default=500000, help="starting map seed")
@@ -192,7 +259,15 @@ def main():
         cache = {}
         for i, seats in enumerate(matchups, start=1):
             callables = [
-                build_agent(s, args.players, device=args.device, candidates=args.candidates, cache=cache)
+                build_agent(
+                    s,
+                    args.players,
+                    device=args.device,
+                    candidates=args.candidates,
+                    graph_ckpt_dir=args.graph_ckpt_dir,
+                    horizon=args.horizon,
+                    cache=cache,
+                )
                 for s in seats
             ]
             start_mode = "scrambled" if rng.random() < args.scrambled_prob else "standard"

@@ -13,9 +13,9 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from critic import Critic, critic_loss
-from dataset import split_games
-from fastsim import FastGame
-from features import COL_FORECAST_START, COL_SHIPS, GLOBAL_FEATS, N_SLOTS, PLANET_FEATS
+from functions.dataset import split_games
+from functions.fastsim import FastGame
+from functions.features import COL_FORECAST_START, COL_SHIPS, GLOBAL_FEATS, N_SLOTS, PLANET_FEATS
 from graph_approach.agent import GraphAgent
 from graph_approach.graph_encoder import (
     LGNV1GraphEncoder,

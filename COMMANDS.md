@@ -1,79 +1,120 @@
 # Command Reference
 
-Quick cheat sheet for benchmarking, Elo estimation, generating custom/self-play replays, importing public Kaggle games, and retraining the brain modules.
+Quick cheat sheet for benchmarking (both the root Transformer agent and the `graph_approach/` LGN-V1 spatial-graph agent), Kaggle Elo & leaderboard rank estimation, head-to-head neural-vs-neural matches, generating custom/self-play replays, importing public Kaggle games, and retraining the brain modules.
 
 > **Shell note:** Examples below use `python`. On Windows PowerShell with this repo's virtual environment, use `.venv\Scripts\python` (or activate it once with `.venv\Scripts\Activate.ps1`). On Linux/macOS, use `.venv/bin/python` (or `source .venv/bin/activate`).
 
 ---
 
-## 1. Benchmark Models & Estimate Kaggle Elo
+## 1. Benchmark Models & Estimate Kaggle Elo / Rank
 
-`functions/eval_bots.py` evaluates our trained agent, estimates its Kaggle Elo (± SE and 95% CI) against the calibrated ladder in `functions/competitors/elo_anchors.json`, and **automatically saves every benchmark game** (plus forecasts & action targets) into `replay_memory/`.
+`functions/eval_bots.py` evaluates our trained agents against a diverse calibrated ladder (spanning scripted baselines up to verified Kaggle Top-15 Gold Medal agents like `#8 Ender (1701)` and `#13 Luca (1640)`), estimates **Kaggle Leaderboard Score (± SE, 95% CI)** and **Estimated Final Kaggle Rank / Percentile / Medal Tier** (mapped against all 4,729 teams from the final Kaggle leaderboard), reports per-turn latency, seat balance, and 4-player FFA placement, and **automatically saves every benchmark game** (plus forecasts & action targets) into `replay_memory/` unless `--no-save-replays` is passed.
+
+### Benchmarking the `graph_approach/` (LGN-V1 Spatial-Graph) Models
+
+```bash
+# Full LGN-V1 spatial-graph planner (K=16 candidates, H=3 horizon) vs. the full calibrated ladder:
+python functions/eval_bots.py --mode graph_planner --pool competitors --games 6 --candidates 16 --horizon 3 --no-save-replays
+
+# Fast high-signal benchmark against the top-tier competitors only (Gold/Silver/Bronze bots):
+python functions/eval_bots.py --mode graph_planner --pool top --games 8 --candidates 16 --horizon 3 --no-save-replays --log-history
+
+# Compare reactive vs. 1-step vs. multi-step LGN-V1 dreaming:
+python functions/eval_bots.py --mode graph_reactive --pool top --games 6 --no-save-replays
+python functions/eval_bots.py --mode graph_1step --pool top --games 6 --candidates 16 --no-save-replays
+
+# Head-to-head: LGN-V1 graph_planner vs. root Transformer planner!
+python functions/eval_bots.py --mode graph_planner --opponents planner --games 12 --games-4p 0 --no-save-replays
+```
+
+### Benchmarking the Root Transformer Models
 
 ```bash
 # Full latent-space planner (K=16 candidates) vs. the calibrated Kaggle competitor ladder:
 python functions/eval_bots.py --mode planner --pool competitors --games 6 --candidates 16
 
-# Compare against reactive policy only (no world-model lookahead) without saving replays:
-python functions/eval_bots.py --mode reactive --pool competitors --games 6 --no-save-replays
+# Fast top-tier benchmark (and append result to checkpoints/benchmark_history.jsonl):
+python functions/eval_bots.py --mode planner --pool top --games 8 --candidates 16 --no-save-replays --log-history
 
-# Compare 1-step lookahead vs. multi-horizon planner:
-python functions/eval_bots.py --mode 1step --pool competitors --games 6 --candidates 16 --no-save-replays
+# Compare reactive policy vs. 1-step lookahead:
+python functions/eval_bots.py --mode reactive --pool top --games 6 --no-save-replays
+python functions/eval_bots.py --mode 1step --pool top --games 6 --candidates 16 --no-save-replays
 
-# Benchmark against the 10 scripted bots only, or a specific list of opponents:
+# Benchmark against all 10 scripted bots, or a specific list of opponents (bots or neural specs):
 python functions/eval_bots.py --mode planner --pool scripted --games 10 --candidates 16
-python functions/eval_bots.py --mode planner --opponents subham_v14,subham_v16,subham_v18,neekhil_v2 --games 6 --games-4p 0
+python functions/eval_bots.py --mode planner --opponents ender,luca,jacklvd_v2,mors_v45,subham_v18 --games 6 --games-4p 0
+```
 
-# Recalibrate the competitor Elo ladder (runs parallel bot-vs-bot round-robin & updates elo_anchors.json):
-python functions/eval_bots.py --calibrate-elo --games 6 --workers 8
+### Recalibrating the Multi-Anchor Kaggle Elo Ladder
+
+```bash
+# Run parallel bot-vs-bot calibration tournament & update functions/competitors/elo_anchors.json:
+python functions/eval_bots.py --calibrate-elo --games 6 --workers 6 --no-save-replays
+
+# Incremental calibration (reuses existing elo_anchors.json tallies; only plays newly added bots!):
+python functions/eval_bots.py --calibrate-elo --merge --games 6 --workers 6 --no-save-replays
+
+# Optional: full all-pairs round-robin (slower for 20 bots, tightest possible standard errors):
+python functions/eval_bots.py --calibrate-elo --full-rr --games 6 --workers 6 --no-save-replays
 ```
 
 **Key flags (`eval_bots.py`):**
-- `--mode`: `planner` (multi-horizon dreaming, default), `1step` (1-step dreaming), or `reactive` (policy only).
-- `--pool`: `competitors` (default calibrated 9-bot ladder), `scripted` (10 built-in bots), or `all`.
-- `--opponents`: comma-separated list overriding `--pool` (e.g. `subham_v14,subham_v16`).
-- `--games`: 2-player games per opponent (default `10`; `6` is a good balance since `subham_v18` and `neekhil_v2` are slower).
+- `--mode`: `planner`, `1step`, `reactive` (root architecture) or `graph_planner`, `graph_1step`, `graph_reactive` (`graph_approach/` LGN-V1 architecture).
+- `--pool`: `competitors` (default calibrated 20-bot ladder), `top` (top 10 strongest calibrated bots for fast iteration), `scripted` (10 built-in bots), or `all`.
+- `--opponents`: comma-separated list overriding `--pool` — accepts scripted bots, downloaded Kaggle competitors, `.py` files, **and neural specs** (`planner`, `graph_planner`, etc.) for head-to-head neural benchmarks!
+- `--opponents-4p`: optional 3 comma-separated opponents for the 4P FFA lobby (defaults to `luca,mors_v45,subham_v16`).
+- `--games`: 2-player games per opponent (default `8`; `6` is fast and balanced).
 - `--games-4p`: 4-player free-for-all games (default `8`; pass `0` to skip).
 - `--candidates`: number of candidate plans `K` proposed and evaluated per turn (default `16`).
+- `--horizon`: imagined rollout depth `H` for `graph_planner` (default `3`).
+- `--graph-ckpt-dir`: checkpoint folder for `graph_*` modes (default `graph_approach/checkpoints`).
+- `--rollout-policy`: for `graph_planner`, use greedy policy continuation during multi-step dreams.
+- `--log-history`: append a JSON summary row to `checkpoints/benchmark_history.jsonl` (or `graph_approach/checkpoints/benchmark_history.jsonl`).
 - `--no-save-replays`: skip saving benchmark games to `replay_memory/`.
 - `--device`: `cuda` or `cpu` (auto-detected by default).
 
-### Adding More Kaggle Competitors
-Drop any standalone Kaggle Orbit Wars `.py` submission (exposing `agent(obs, config)`) into `functions/competitors/`. It is auto-discovered by filename stem across `eval_bots.py`, `generate_custom_replays.py`, and `fastsim.py`. Run `--calibrate-elo` once afterward to include it in Elo estimation.
+### Included Kaggle Competitors (`functions/competitors/`)
+- **Top-15 Gold Medal Neural RL:** `ender` (#8, **1701.0** — PyTorch PPO + tangent interval geometry), `luca` (#13, **1640.0** — Pure-NumPy Self-Play PPO OrbitNet, 2P & 4P).
+- **Silver/Bronze Model-Based Flow Planners:** `jacklvd_v2` (~1239 flow planner), `mors_v45` (#203, **1152.3** Silver — SPSA-tuned flow planner).
+- **Forward-Sim Heuristics:** `subham_v18`, `neekhil_v2`, `subham_v16`, `subham_v14`, `ykhnkf` (#167, **1172.5** Silver).
+- **Diverse Independent Public & Local Bots:** `exact_tactician` (local exact `forecast()` + `TargetSolver` bot), `ow_proto` (>1000 public Kaggle baseline), `erdem_cmaes` (#1624, **832.6** — CMA-ES exact physics), `azxav_bc` (Transformer Behavior Cloning), `kvatsa5`.
+
+Drop any additional standalone Kaggle Orbit Wars `.py` submission (exposing `agent(obs)` or `agent(obs, config)`) into `functions/competitors/`. It is auto-discovered by filename stem across `eval_bots.py`, `generate_custom_replays.py`, and `fastsim.py`. Run `--calibrate-elo` once afterward to include it in Elo estimation.
 
 ---
 
 ## 2. Generate Custom Replays (Self-Play & Sparring)
 
-`functions/generate_custom_replays.py` generates a custom number of 2-player or 4-player games using any combination of our neural agents, downloaded Kaggle competitors, `.py` submissions, and scripted bots. Every game is saved atomically to `replay_memory/` with its `forecast/` and `action_targets/` precomputed.
+`functions/generate_custom_replays.py` generates a custom number of 2-player or 4-player games using any combination of our neural agents (`planner`, `1step`, `reactive`, `graph_planner`, `graph_1step`, `graph_reactive`), downloaded Kaggle competitors, `.py` submissions, and scripted bots. Every game is saved atomically to `replay_memory/` with its `forecast/` and `action_targets/` precomputed.
 
 ```bash
-# 50 games of 2-player self-play (planner vs. planner):
-python functions/generate_custom_replays.py --games 50 --opponents planner,planner
+# 50 games of 2-player self-play (graph_planner vs. graph_planner):
+python functions/generate_custom_replays.py --games 50 --opponents graph_planner,graph_planner
 
-# 60 games of planner sparring against strong Kaggle competitors:
-python functions/generate_custom_replays.py --games 60 --opponents planner --pool subham_v14,subham_v16,subham_v18,neekhil_v2
+# 60 games of graph_planner sparring against top Kaggle Gold/Silver competitors:
+python functions/generate_custom_replays.py --games 60 --opponents graph_planner --pool ender,luca,jacklvd_v2,mors_v45,subham_v18
 
-# 40 four-player games drawn from a custom pool:
-python functions/generate_custom_replays.py --games 40 --players 4 --pool planner,subham_v14,subham_v16,lead-sniper
+# 40 four-player games drawn from a strong diverse pool:
+python functions/generate_custom_replays.py --games 40 --players 4 --pool graph_planner,luca,mors_v45,subham_v16
 
 # Fast parallel CPU bot-vs-bot games (no GPU neural agents -> uses multiple workers):
-python functions/generate_custom_replays.py --games 100 --pool subham_v14,subham_v16,kvatsa5,lead-sniper --workers 6
+python functions/generate_custom_replays.py --games 100 --pool ender,luca,jacklvd_v2,mors_v45,subham_v16 --workers 6
 
 # Add light exploration noise or scrambled mid-game starts:
 python functions/generate_custom_replays.py --games 50 --opponents planner,planner --noise 0.05 --scrambled-prob 0.25 --seed 700000
 ```
 
 **Available agent names:**
-- **Our neural models:** `planner`, `1step`, `reactive`
-- **Downloaded Kaggle competitors (`functions/competitors/`):** `neekhil_v2`, `subham_v18`, `subham_v16`, `subham_v14`, `kvatsa5` (or any path to a `.py` submission)
-- **Scripted bots:** `starter`, `economist`, `comet-chaser`, `lead-sniper`, `snipe-all`, `greedy`, `trickler`, `opportunist`, `weakest-first`, `doomstack`, `gang-up`, `turtle`
+- **Our neural models:** `planner`, `1step`, `reactive`, `graph_planner`, `graph_1step`, `graph_reactive`
+- **Downloaded Kaggle competitors (`functions/competitors/`):** `ender`, `luca`, `jacklvd_v2`, `mors_v45`, `ykhnkf`, `subham_v18`, `neekhil_v2`, `subham_v16`, `subham_v14`, `exact_tactician`, `ow_proto`, `erdem_cmaes`, `azxav_bc`, `kvatsa5` (or any path to a `.py` submission)
+- **Scripted bots:** `random`, `starter`, `nearest-sniper`, `lead-sniper`, `weakest-first`, `economist`, `trickler`, `doomstack`, `turtle`, `comet-chaser`, `hunter`, `gang-up`, `sweeper`
 
 **Key flags (`generate_custom_replays.py`):**
 - `--games`: number of games to generate (default `20`).
 - `--players`: `2` (default) or `4`.
-- `--opponents`: comma-separated fixed seats; passing a single name without `--pool` (e.g. `--opponents planner`) automatically plays self-play.
+- `--opponents`: comma-separated fixed seats; passing a single name without `--pool` (e.g. `--opponents graph_planner`) automatically plays self-play.
 - `--pool`: comma-separated pool used to fill remaining seats (rotates seats fairly every game).
+- `--horizon` / `--graph-ckpt-dir`: rollout horizon & checkpoint directory for `graph_*` agents.
 - `--seed`: starting map seed (change this on repeat runs so you don't replay identical maps).
 - `--max-gb`: hard disk cap for newly added `.npz` files (default `1.0`).
 - `--source`: label saved in `index.jsonl["source"]` (defaults to `self_play` when all seats match, else `custom`).
@@ -93,28 +134,26 @@ python functions/import_kaggle_replays.py --hf-file 6-16.zip --max-games 1500 --
 python functions/import_kaggle_replays.py --local-zip path/to/episodes.zip --max-games 500 --max-gb 1.0
 ```
 
-**Notes:**
-- Available archives in `dnarso/orbit-wars`: `6-13.zip`, `6-14.zip`, `6-15.zip`, `6-16.zip`, `6-17.zip` (`6-17.zip` was already partially imported — 1,500 games, `0.22 GB`).
-- Re-running on the same archive safely skips already-imported episode IDs.
-- `--max-gb` bounds both the `.npz` games and their precomputed forecast/target sidecars (default `1.0`).
-
 ---
 
 ## 4. Retrain the Brain Modules on Expanded `replay_memory/`
 
-All training scripts read from `replay_memory/` and save checkpoints to `checkpoints/`.
-
+### Root Architecture (`checkpoints/`)
 ```bash
-# Optional — only run if you want to refresh the Sensory Cortex (must retrain all 3 downstream modules afterward!):
+# Optional — refresh Sensory Cortex (must retrain all 3 downstream modules afterward):
 python train_encoder.py --steps 15000 --batch-size 256 --workers 4
 
-# Downstream cognition modules (all operate on the frozen checkpoints/encoder.pt):
+# Downstream cognition modules (operate on frozen checkpoints/encoder.pt):
 python critic.py --steps 6000 --batch-size 256 --workers 4
 python policy.py --steps 8000 --batch-size 256 --workers 4
 python world_model.py --steps 3500 --batch-size 128 --workers 4
 ```
 
-**Tips:**
-- If you keep `checkpoints/encoder.pt` frozen, you can retrain `critic.py`, `policy.py`, and `world_model.py` independently (note: `world_model.py` uses `checkpoints/critic.pt` as a frozen auxiliary value loss, so train `critic.py` before `world_model.py`).
-- On a different machine with fewer CPU cores or less RAM, lower `--workers` (e.g. `--workers 2` or `0`).
-- After retraining, run `python functions/eval_bots.py --mode planner --pool competitors --games 6` to measure the new Estimated Kaggle Elo.
+### Graph Approach (`graph_approach/checkpoints/`)
+```bash
+# Pretrain LGN-V1 Spatial-Graph Sensory Encoder:
+python graph_approach/train_graph_encoder.py --steps 12000 --window 4 --batch-size 64 --workers 4
+
+# Downstream Critic, ActionProposer, and Action-Conditioned World Model:
+python graph_approach/train_downstream.py --stage all
+```

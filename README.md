@@ -21,22 +21,26 @@ Brain-inspired latent-space PyTorch agent for the Kaggle [Orbit Wars](https://ww
 - `functions/generate_custom_replays.py` — Custom replay generator for any opponent lineup (including **self-play** and sparring vs. Kaggle competitors)
 - `functions/import_kaggle_replays.py` — Importer for public high-level Kaggle Orbit Wars replay archives (`dnarso/orbit-wars`) with strict `--max-gb` cap
 - `functions/targeting.py` — **Cerebellum**: exact discrete-tick orbital intercept solver
-- `functions/competitors.py` + `functions/competitors/` — Auto-discovered open-source Kaggle competition agents (`kvatsa5`, `subham_v14`, `subham_v16`, `subham_v18`, `neekhil_v2`) + anchored Bradley-Terry Elo estimator
-- `functions/fastsim.py`, `functions/scripted.py`, `functions/eval_bots.py` — Fast sparring, benchmarking (auto-saving replays), and Kaggle Elo estimation
+- `functions/competitors.py` + `functions/competitors/` — Auto-discovered open-source Kaggle competition agents (from `#8 Ender (1701)` and `#13 Luca (1640)` down through Silver/Bronze planners & heuristics) + multi-anchor Kaggle Elo & final leaderboard rank estimator
+- `functions/fastsim.py`, `functions/scripted.py`, `functions/eval_bots.py` — Fast sparring, benchmarking (`planner`, `graph_planner`, head-to-head neural-vs-neural, 4P FFA), and Kaggle Elo/rank estimation
+
+**Alternative Spatial-Graph Architecture (`graph_approach/`):**
+- `graph_approach/graph_encoder.py` — Streaming LGN-V1 thalamocortical spatial-graph Sensory Encoder (`graph_approach/checkpoints/graph_encoder.pt`)
+- `graph_approach/world_model.py`, `graph_approach/agent.py` — Action-conditioned latent world model + streaming `GraphAgent` (`--mode graph_planner` / `graph_1step` / `graph_reactive`)
 
 ## Common Workflows
 
-### 1. Benchmark & Estimate Kaggle Elo (auto-saves games to `replay_memory/`)
+### 1. Benchmark & Estimate Kaggle Elo / Rank (auto-saves games to `replay_memory/`)
 ```powershell
-# Evaluate our latent lookahead planner against the calibrated Kaggle competitor ladder:
+# Evaluate the graph_approach LGN-V1 planner or root planner against the top-tier / full Kaggle ladder:
+.venv\Scripts\python functions\eval_bots.py --mode graph_planner --pool top --games 6 --candidates 16 --no-save-replays
 .venv\Scripts\python functions\eval_bots.py --mode planner --pool competitors --games 6 --candidates 16
 
-# Evaluate reactive policy only (no world-model lookahead) or against scripted bots:
-.venv\Scripts\python functions\eval_bots.py --mode reactive --pool competitors --games 6 --no-save-replays
-.venv\Scripts\python functions\eval_bots.py --mode planner --pool scripted --games 10 --candidates 16
+# Head-to-head neural-vs-neural comparison (graph_planner vs. root planner):
+.venv\Scripts\python functions\eval_bots.py --mode graph_planner --opponents planner --games 12 --games-4p 0 --no-save-replays
 
-# Recalibrate the competitor Elo ladder (saves functions/competitors/elo_anchors.json):
-.venv\Scripts\python functions\eval_bots.py --calibrate-elo --games 6 --workers 8
+# Recalibrate the multi-anchor Kaggle Elo ladder (saves functions/competitors/elo_anchors.json):
+.venv\Scripts\python functions\eval_bots.py --calibrate-elo --games 6 --workers 6 --no-save-replays
 ```
 Drop any standalone Kaggle Orbit Wars `.py` submission (exposing `agent(obs, config)`) into `functions/competitors/` and it is automatically picked up by filename.
 

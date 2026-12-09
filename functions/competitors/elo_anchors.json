@@ -1,122 +1,122 @@
 {
   "anchor": {
-    "subham_v14": 1224.0
+    "ender": 1701.0,
+    "erdem_cmaes": 832.6,
+    "luca": 1640.0,
+    "mors_v45": 1152.3
+  },
+  "elo_scale": 72.2258,
+  "meta": {
+    "calibration": "multi_anchor_affine",
+    "elo_scale": 72.2258,
+    "slope": 0.4158,
+    "anchors_used": {
+      "ender": 1701.0,
+      "erdem_cmaes": 832.6,
+      "luca": 1640.0,
+      "mors_v45": 1152.3
+    },
+    "r2": 0.9911,
+    "rmse": 33.7
   },
   "elos": {
-    "subham_v14": 1224.0,
-    "comet-chaser": 1089.9,
-    "economist": 935.5,
-    "kvatsa5": 141.9,
-    "lead-sniper": 1069.8,
-    "neekhil_v2": 1322.7,
-    "starter": 452.9,
-    "subham_v16": 1302.3,
-    "subham_v18": 1322.7
+    "azxav_bc": 202.9,
+    "comet-chaser": 510.1,
+    "economist": 454.3,
+    "ender": 1729.8,
+    "erdem_cmaes": 820.4,
+    "exact_tactician": 574.9,
+    "hunter": 462.9,
+    "jacklvd_v2": 1106.4,
+    "kvatsa5": 68.1,
+    "lead-sniper": 499.9,
+    "luca": 1590.3,
+    "mors_v45": 1185.4,
+    "neekhil_v2": 606.1,
+    "ow_proto": 732.9,
+    "starter": 164.4,
+    "subham_v14": 589.6,
+    "subham_v16": 603.1,
+    "subham_v18": 612.8,
+    "turtle": 303.5,
+    "ykhnkf": 546.5
   },
   "records": [
     {
-      "a": "starter",
+      "a": "azxav_bc",
       "b": "economist",
       "wins_a": 0,
-      "wins_b": 6,
+      "wins_b": 4,
       "ties": 0
     },
     {
-      "a": "starter",
-      "b": "comet-chaser",
+      "a": "azxav_bc",
+      "b": "erdem_cmaes",
       "wins_a": 0,
-      "wins_b": 6,
+      "wins_b": 4,
       "ties": 0
     },
     {
-      "a": "starter",
-      "b": "lead-sniper",
+      "a": "azxav_bc",
+      "b": "hunter",
       "wins_a": 0,
-      "wins_b": 6,
+      "wins_b": 4,
       "ties": 0
     },
     {
-      "a": "starter",
+      "a": "azxav_bc",
       "b": "kvatsa5",
-      "wins_a": 5,
+      "wins_a": 3,
       "wins_b": 1,
       "ties": 0
     },
     {
-      "a": "starter",
-      "b": "neekhil_v2",
-      "wins_a": 0,
-      "wins_b": 6,
+      "a": "azxav_bc",
+      "b": "starter",
+      "wins_a": 3,
+      "wins_b": 1,
       "ties": 0
     },
     {
-      "a": "starter",
-      "b": "subham_v14",
+      "a": "azxav_bc",
+      "b": "turtle",
       "wins_a": 1,
-      "wins_b": 5,
+      "wins_b": 3,
       "ties": 0
     },
     {
-      "a": "starter",
-      "b": "subham_v16",
-      "wins_a": 0,
-      "wins_b": 6,
-      "ties": 0
-    },
-    {
-      "a": "starter",
-      "b": "subham_v18",
-      "wins_a": 0,
-      "wins_b": 6,
-      "ties": 0
-    },
-    {
-      "a": "economist",
-      "b": "comet-chaser",
+      "a": "comet-chaser",
+      "b": "economist",
       "wins_a": 3,
       "wins_b": 3,
       "ties": 0
     },
     {
-      "a": "economist",
-      "b": "lead-sniper",
-      "wins_a": 1,
-      "wins_b": 5,
+      "a": "comet-chaser",
+      "b": "erdem_cmaes",
+      "wins_a": 0,
+      "wins_b": 4,
       "ties": 0
     },
     {
-      "a": "economist",
+      "a": "comet-chaser",
+      "b": "exact_tactician",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "hunter",
+      "wins_a": 2,
+      "wins_b": 2,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
       "b": "kvatsa5",
       "wins_a": 6,
       "wins_b": 0,
-      "ties": 0
-    },
-    {
-      "a": "economist",
-      "b": "neekhil_v2",
-      "wins_a": 0,
-      "wins_b": 6,
-      "ties": 0
-    },
-    {
-      "a": "economist",
-      "b": "subham_v14",
-      "wins_a": 1,
-      "wins_b": 5,
-      "ties": 0
-    },
-    {
-      "a": "economist",
-      "b": "subham_v16",
-      "wins_a": 0,
-      "wins_b": 6,
-      "ties": 0
-    },
-    {
-      "a": "economist",
-      "b": "subham_v18",
-      "wins_a": 1,
-      "wins_b": 5,
       "ties": 0
     },
     {
@@ -128,9 +128,9 @@
     },
     {
       "a": "comet-chaser",
-      "b": "kvatsa5",
-      "wins_a": 6,
-      "wins_b": 0,
+      "b": "mors_v45",
+      "wins_a": 0,
+      "wins_b": 4,
       "ties": 0
     },
     {
@@ -142,6 +142,20 @@
     },
     {
       "a": "comet-chaser",
+      "b": "ow_proto",
+      "wins_a": 1,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
+      "b": "starter",
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "comet-chaser",
       "b": "subham_v14",
       "wins_a": 1,
       "wins_b": 5,
@@ -162,17 +176,353 @@
       "ties": 0
     },
     {
-      "a": "lead-sniper",
+      "a": "comet-chaser",
+      "b": "ykhnkf",
+      "wins_a": 2,
+      "wins_b": 2,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "erdem_cmaes",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "hunter",
+      "wins_a": 2,
+      "wins_b": 2,
+      "ties": 0
+    },
+    {
+      "a": "economist",
       "b": "kvatsa5",
       "wins_a": 6,
       "wins_b": 0,
       "ties": 0
     },
     {
+      "a": "economist",
+      "b": "lead-sniper",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "neekhil_v2",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "ow_proto",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "starter",
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "subham_v14",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "subham_v18",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "economist",
+      "b": "turtle",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "ender",
+      "b": "jacklvd_v2",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "ender",
+      "b": "luca",
+      "wins_a": 7,
+      "wins_b": 1,
+      "ties": 0
+    },
+    {
+      "a": "ender",
+      "b": "mors_v45",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "ender",
+      "b": "neekhil_v2",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "ender",
+      "b": "subham_v16",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "ender",
+      "b": "subham_v18",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "erdem_cmaes",
+      "b": "hunter",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "erdem_cmaes",
+      "b": "mors_v45",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "erdem_cmaes",
+      "b": "ow_proto",
+      "wins_a": 3,
+      "wins_b": 1,
+      "ties": 0
+    },
+    {
+      "a": "erdem_cmaes",
+      "b": "starter",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "erdem_cmaes",
+      "b": "turtle",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "exact_tactician",
+      "b": "lead-sniper",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "exact_tactician",
+      "b": "mors_v45",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "exact_tactician",
+      "b": "ow_proto",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "exact_tactician",
+      "b": "subham_v14",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "exact_tactician",
+      "b": "subham_v16",
+      "wins_a": 1,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "exact_tactician",
+      "b": "ykhnkf",
+      "wins_a": 3,
+      "wins_b": 1,
+      "ties": 0
+    },
+    {
+      "a": "hunter",
+      "b": "lead-sniper",
+      "wins_a": 1,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "hunter",
+      "b": "mors_v45",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "hunter",
+      "b": "ow_proto",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "luca",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "mors_v45",
+      "wins_a": 1,
+      "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "neekhil_v2",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "subham_v14",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "subham_v16",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "subham_v18",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "jacklvd_v2",
+      "b": "ykhnkf",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "lead-sniper",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "neekhil_v2",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "starter",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "subham_v14",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "subham_v18",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "kvatsa5",
+      "b": "turtle",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "mors_v45",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
       "a": "lead-sniper",
       "b": "neekhil_v2",
       "wins_a": 1,
       "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "ow_proto",
+      "wins_a": 0,
+      "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "lead-sniper",
+      "b": "starter",
+      "wins_a": 6,
+      "wins_b": 0,
       "ties": 0
     },
     {
@@ -197,31 +547,59 @@
       "ties": 0
     },
     {
-      "a": "kvatsa5",
+      "a": "luca",
+      "b": "mors_v45",
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "luca",
       "b": "neekhil_v2",
-      "wins_a": 0,
-      "wins_b": 6,
+      "wins_a": 4,
+      "wins_b": 0,
       "ties": 0
     },
     {
-      "a": "kvatsa5",
-      "b": "subham_v14",
-      "wins_a": 0,
-      "wins_b": 6,
-      "ties": 0
-    },
-    {
-      "a": "kvatsa5",
+      "a": "luca",
       "b": "subham_v16",
-      "wins_a": 0,
-      "wins_b": 6,
+      "wins_a": 4,
+      "wins_b": 0,
       "ties": 0
     },
     {
-      "a": "kvatsa5",
+      "a": "luca",
       "b": "subham_v18",
-      "wins_a": 0,
-      "wins_b": 6,
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "luca",
+      "b": "ykhnkf",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "mors_v45",
+      "b": "subham_v14",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "mors_v45",
+      "b": "ykhnkf",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "neekhil_v2",
+      "b": "starter",
+      "wins_a": 6,
+      "wins_b": 0,
       "ties": 0
     },
     {
@@ -243,6 +621,48 @@
       "b": "subham_v18",
       "wins_a": 3,
       "wins_b": 3,
+      "ties": 0
+    },
+    {
+      "a": "neekhil_v2",
+      "b": "ykhnkf",
+      "wins_a": 2,
+      "wins_b": 2,
+      "ties": 0
+    },
+    {
+      "a": "ow_proto",
+      "b": "turtle",
+      "wins_a": 4,
+      "wins_b": 0,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "subham_v14",
+      "wins_a": 1,
+      "wins_b": 5,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "subham_v16",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "subham_v18",
+      "wins_a": 0,
+      "wins_b": 6,
+      "ties": 0
+    },
+    {
+      "a": "starter",
+      "b": "turtle",
+      "wins_a": 0,
+      "wins_b": 4,
       "ties": 0
     },
     {
@@ -257,6 +677,13 @@
       "b": "subham_v18",
       "wins_a": 2,
       "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "subham_v14",
+      "b": "ykhnkf",
+      "wins_a": 3,
+      "wins_b": 1,
       "ties": 0
     },
     {
@@ -264,6 +691,13 @@
       "b": "subham_v18",
       "wins_a": 2,
       "wins_b": 4,
+      "ties": 0
+    },
+    {
+      "a": "subham_v16",
+      "b": "ykhnkf",
+      "wins_a": 2,
+      "wins_b": 2,
       "ties": 0
     }
   ]

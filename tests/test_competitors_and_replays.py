@@ -7,9 +7,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from functions.competitors import estimate_agent_elo, fit_pool_elos, list_competitors
+from functions.competitors import (
+    estimate_agent_elo,
+    estimate_kaggle_standing,
+    fit_calibrated_elos,
+    fit_pool_elos,
+    list_competitors,
+)
+from functions.eval_bots import ALL_MODES, _calibration_pairs, competitor_pool, top_competitor_pool
 from functions.fastsim import FastGame, as_callable
-from functions.generate_custom_replays import plan_matchups
+from functions.generate_custom_replays import NEURAL_SPECS, plan_matchups
 from functions.import_kaggle_replays import convert_kaggle_episode
 from functions.replay import Replay, append_replay, next_replay_index, play_and_record
 from functions.sim import P_ID, P_OWNER, P_SHIPS, make_state, simulate_turn
@@ -44,17 +51,76 @@ def test_elo_fit_and_estimation_recovers_true_ratings():
     assert 15.0 < se < 60.0
 
 
+def test_multi_anchor_calibration_and_kaggle_standing():
+    """Multi-anchor affine calibration recovers Kaggle scale/offset and maps to official LB rank."""
+    # True Kaggle ratings stretched by 1.3x relative to standard Bradley-Terry Elo
+    true_kaggle = {"bot_a": 850.0, "bot_b": 1150.0, "bot_c": 1400.0, "bot_d": 1700.0}
+    true_scale = 225.0
+    names = list(true_kaggle)
+    records = []
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a, b = names[i], names[j]
+            p = 1.0 / (1.0 + np.exp(-(true_kaggle[a] - true_kaggle[b]) / true_scale))
+            n = 300
+            wa = round(p * n)
+            records.append((a, b, wa, n - wa, 0))
+
+    anchors = {"bot_a": 850.0, "bot_b": 1150.0, "bot_d": 1700.0}
+    fitted, meta = fit_calibrated_elos(records, anchors=anchors)
+    assert meta["calibration"] == "multi_anchor_affine"
+    assert meta["r2"] > 0.99
+    assert abs(fitted["bot_c"] - 1400.0) < 25.0
+
+    # Estimate a 1500-score agent using the calibrated scale
+    results = []
+    for name, r_opp in fitted.items():
+        p = 1.0 / (1.0 + np.exp(-(1500.0 - r_opp) / meta["elo_scale"]))
+        w = round(p * 60)
+        results.append((name, w, 60 - w, 0))
+    est, se = estimate_agent_elo(results, fitted, elo_scale=meta["elo_scale"])
+    assert abs(est - 1500.0) < 35.0
+    assert se > 0.0
+
+    # Official Kaggle leaderboard standing lookup (4,729 teams)
+    gold = estimate_kaggle_standing(1700.0)
+    silver = estimate_kaggle_standing(1200.0)
+    bronze = estimate_kaggle_standing(1100.0)
+    assert gold is not None and gold["medal"] == "Gold" and gold["rank"] <= 19
+    assert silver is not None and silver["medal"] == "Silver" and silver["rank"] <= 236
+    assert bronze is not None and bronze["medal"] == "Bronze" and bronze["rank"] <= 472
+
+
+def test_graph_modes_and_calibration_schedule():
+    for spec in ("graph_planner", "graph_1step", "graph_reactive", "planner", "1step", "reactive"):
+        assert spec in NEURAL_SPECS
+        assert spec in ALL_MODES
+
+    pool = competitor_pool()
+    pairs = _calibration_pairs(pool, full_rr=False)
+    # Every bot in the pool must appear in at least 4 calibration matchups
+    counts = {b: 0 for b in pool}
+    for a, b in pairs:
+        counts[a] += 1
+        counts[b] += 1
+    assert all(c >= 4 for c in counts.values()), f"Under-connected bots: {counts}"
+    top = top_competitor_pool()
+    assert len(top) >= 6
+
+
 def test_competitors_discovered_and_run_cleanly():
     comps = list_competitors()
-    assert "subham_v14" in comps and "kvatsa5" in comps
-    # Run 5 live turns with subham_v14 vs kvatsa5
-    game = FastGame(n_players=2, seed=12345)
-    a, b = as_callable("subham_v14"), as_callable("kvatsa5")
-    for _ in range(5):
-        if game.done:
-            break
-        game.step([a(game.observation(0), game.env.configuration), b(game.observation(1), game.env.configuration)])
-    assert game.step_count == 5
+    for expected in ("subham_v14", "kvatsa5", "ender", "luca", "mors_v45", "jacklvd_v2", "ow_proto", "exact_tactician"):
+        assert expected in comps
+    # Run 5 live turns with subham_v14 vs kvatsa5 and luca vs ow_proto
+    for a_name, b_name in (("subham_v14", "kvatsa5"), ("luca", "ow_proto"), ("mors_v45", "jacklvd_v2")):
+        game = FastGame(n_players=2, seed=12345)
+        a, b = as_callable(a_name), as_callable(b_name)
+        for _ in range(5):
+            if game.done:
+                break
+            game.step([a(game.observation(0), game.env.configuration), b(game.observation(1), game.env.configuration)])
+        assert game.step_count == 5
 
 
 def test_append_replay_and_custom_matchups():

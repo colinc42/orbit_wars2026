@@ -52,7 +52,7 @@ from encoder import (
     mlp,
     pairwise_geometry,
 )
-from features import (
+from functions.features import (
     COL_FORECAST_START,
     COL_OWNER_END,
     COL_OWNER_START,
