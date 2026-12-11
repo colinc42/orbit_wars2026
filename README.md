@@ -8,8 +8,9 @@ Instead of freezing a static policy after offline training, the RTL agent compre
 
 ## AI Collaboration Disclosure & Author's Reflection
 
-> **[AUTHOR TODO — Replace this placeholder block with your own statement & reflection in your own voice before submitting.]**
->
+In this project, I decided to use more AI assistance than I usually would. Orbit Wars was an ambitious choice for a project, and in order to make things come together quickly I decided to let the Gemini 4 Neon do essentially all of the actual coding. But I swear, this does not mean that I have no understanding of the contents of this project. I don't know everything about the contents of the files in any folders, I have very good knowledge of the contents of the files in the root folder. The ideas for the model architecture were my own, I have been very involved in the design and itteration process. I used AI heavily, but my hope is that the results justify that usage. Part of why I leaned on the AI is that I could not stop the feature creep, and so I just gave in to it. There is an entire complicated architecture behind the AI, and also a GUI to view games happening as the model learns. The model learns in real time from opponents as it plays against them by fetching batches of training data which have an encoding that is similar to the current states encoding. Parts of the architecture underwent pretraining, and one part of it, the rtl_encoder, has it's weights frozen after pretraining. All this is to say, doing this on my own without AI assitance would take a lot longer than a semester. I was honestly struggling a lot to code too, I had so many ideas and not enough time so I couldn't even decide where to begin.
+
+> **[AUTHOR TODO — Replace this placeholder block with your own statement & reflection in your own voice before submitting.]
 > **Suggested points to cover in your own words:**
 > - **Scope vs. base requirement:** Why you expanded a small class assignment into a modular cognitive RTL architecture + interactive training GUI, and the prior discussions with your instructors about leaning heavily on AI coding assistance to make that scope feasible.
 > - **Honest division of labor:**
