@@ -153,24 +153,25 @@ Evaluated with `functions/eval_bots.py --candidates 20 --games 6 --games-4p 0 --
 
 | Opponent | Calibrated Elo | `rtl_reactive` (No Dreaming) | Pre-Life (`rtl_bootstrap.pt`, RL+Reflex) | Voyager One — Frozen (`rtl`) | Voyager One — Live (`rtl_live`, reset) | Persistent Blocked (`rtl_live`) | Persistent Interleaved (`rtl_live`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `economist` | 454 | 1/6 (16.7%) | **5/6 (83.3%)** *(165t)* | 3/6 (50.0%) *(183t)* | 4/6 (66.7%) *(214t)* | 3/6 (50.0%) *(231t)* | *running…* |
-| `lead-sniper` | 500 | 0/6 (0.0%) | **5/6 (83.3%)** *(186t)* | 4/6 (66.7%) *(190t)* | 4/6 (66.7%) *(167t)* | 4/6 (66.7%) *(239t)* | *running…* |
-| `exact_tactician` | 575 | 1/6 (16.7%) | 0/6 (0.0%) *(204t)* | **2/6 (33.3%)** *(163t)* | 1/6 (16.7%) *(165t)* | 1/6 (16.7%) *(184t)* | *running…* |
-| `subham_v14` | 590 | 1/6 (16.7%) | 1/6 (16.7%) *(258t)* | 0/6 (0.0%) *(357t)* | 1/6 (16.7%) *(364t)* | 0/6 (0.0%) *(288t)* | *running…* |
-| `subham_v16` | 603 | 0/6 (0.0%) | **2/6 (33.3%)** *(189t)* | 0/6 (0.0%) *(360t)* | 1/6 (16.7%) *(382t)* | **2/6 (33.3%)** *(301t)* | *running…* |
-| `ow_proto` | 733 | 0/6 (0.0%) | 0/6 (0.0%) *(169t)* | 0/6 (0.0%) *(164t)* | 0/6 (0.0%) *(157t)* | **2/6 (33.3%)** *(156t)* | *running…* |
-| `erdem_cmaes` | 820 | 1/6 (16.7%) | 0/6 (0.0%) *(128t)* | 0/6 (0.0%) *(138t)* | **1/6 (16.7%)** *(146t)* | **1/6 (16.7%)** *(153t)* | *running…* |
-| **Overall 2P (7-bot ladder)** | — | 4/42 (9.5%) | **13/42 (31.0%)** | 9/42 (21.4%) | 12/42 (28.6%) | **13/42 (31.0%)** | *running…* |
-| **Seat Balance (S0 \| S1)** | — | 0/21 \| 4/21 | 6/21 \| 7/21 | 4/21 \| 5/21 | **6/21 \| 6/21** | 4/21 \| 9/21 | *running…* |
-| **Turn Latency (avg / max)** | — | 14.2 / 251 ms | 51.3 / 682 ms | 48.3 / 628 ms | 226.5 / 823 ms `[OK]` | 230.2 / 851 ms `[OK]` | *running…* |
-| **Estimated Kaggle Elo (± SE)** | — | 399.1 ± 38.5 | **522.3 ± 27.8** *(CI `[468, 577]`)* | 476.5 ± 30.1 *(CI `[418, 535]`)* | 511.5 ± 28.2 *(+35 Elo)* | **522.3 ± 27.8** *(+45.8 Elo!)* | *running…* |
-| **Est. Kaggle Rank (of 4,729)** | — | ~#4,119 (87.1%) | **~#3,443 (72.8%)** | ~#3,725 (78.8%) | ~#3,515 (74.3%) | **~#3,443 (72.8%)** | *running…* |
+| `economist` | 454 | 1/6 (16.7%) | **5/6 (83.3%)** *(165t)* | 3/6 (50.0%) *(183t)* | 4/6 (66.7%) *(214t)* | 3/6 (50.0%) *(231t)* | 4/6 (66.7%) *(236t)* |
+| `lead-sniper` | 500 | 0/6 (0.0%) | **5/6 (83.3%)** *(186t)* | 4/6 (66.7%) *(190t)* | 4/6 (66.7%) *(167t)* | 4/6 (66.7%) *(239t)* | 2/6 (33.3%) *(220t)* |
+| `exact_tactician` | 575 | 1/6 (16.7%) | 0/6 (0.0%) *(204t)* | **2/6 (33.3%)** *(163t)* | 1/6 (16.7%) *(165t)* | 1/6 (16.7%) *(184t)* | 1/6 (16.7%) *(257t)* |
+| `subham_v14` | 590 | 1/6 (16.7%) | 1/6 (16.7%) *(258t)* | 0/6 (0.0%) *(357t)* | 1/6 (16.7%) *(364t)* | 0/6 (0.0%) *(288t)* | 1/6 (16.7%) *(275t)* |
+| `subham_v16` | 603 | 0/6 (0.0%) | **2/6 (33.3%)** *(189t)* | 0/6 (0.0%) *(360t)* | 1/6 (16.7%) *(382t)* | **2/6 (33.3%)** *(301t)* | **2/6 (33.3%)** *(327t)* |
+| `ow_proto` | 733 | 0/6 (0.0%) | 0/6 (0.0%) *(169t)* | 0/6 (0.0%) *(164t)* | 0/6 (0.0%) *(157t)* | 2/6 (33.3%) *(156t)* | **3/6 (50.0%)** *(169t)* |
+| `erdem_cmaes` | 820 | 1/6 (16.7%) | 0/6 (0.0%) *(128t)* | 0/6 (0.0%) *(138t)* | **1/6 (16.7%)** *(146t)* | **1/6 (16.7%)** *(153t)* | 0/6 (0.0%) *(135t)* |
+| **Overall 2P (7-bot ladder)** | — | 4/42 (9.5%) | **13/42 (31.0%)** | 9/42 (21.4%) | 12/42 (28.6%) | **13/42 (31.0%)** | **13/42 (31.0%)** |
+| **Seat Balance (S0 \| S1)** | — | 0/21 \| 4/21 | 6/21 \| 7/21 | 4/21 \| 5/21 | **6/21 \| 6/21** | 4/21 \| 9/21 | 5/21 \| 8/21 |
+| **Turn Latency (avg / max)** | — | 14.2 / 251 ms | 51.3 / 682 ms | 48.3 / 628 ms | 226.5 / 823 ms `[OK]` | 230.2 / 851 ms `[OK]` | **227.4 / 785 ms `[OK]`** |
+| **Estimated Kaggle Elo (± SE)** | — | 399.1 ± 38.5 | **522.3 ± 27.8** *(CI `[468, 577]`)* | 476.5 ± 30.1 *(CI `[418, 535]`)* | 511.5 ± 28.2 *(+35.0)* | **522.3 ± 27.8** *(+45.8!)* | **522.3 ± 27.8** *(+45.8!)* |
+| **Est. Kaggle Rank (of 4,729)** | — | ~#4,119 (87.1%) | **~#3,443 (72.8%)** | ~#3,725 (78.8%) | ~#3,515 (74.3%) | **~#3,443 (72.8%)** | **~#3,443 (72.8%)** |
 | H2H vs `planner` \| `graph_planner` | — | — | 1/6 \| 0/6 | 0/6 \| 0/6 | **0/6 \| 2/6 (33.3%!)** | — | — |
 
 ### Key Diagnostic, Life, & Test-Time Adaptation Findings
 1. **Real-Time Speed (`48–51 ms/t` frozen, `226.5 ms/t` / `max = 823 ms` while learning live!):** Both frozen dreaming and active in-match gradient adaptation (`train_every = 2`) stay cleanly inside Kaggle's 1-second/turn budget.
-2. **Test-Time Real-Time Adaptation Works (`+35 Elo`, beats `erdem_cmaes` & `graph_planner`!):**
-   - Freezing Voyager One's post-life weights (`rtl`: `9/42`, `476.5` Elo) understates what it learned—turning its episodic memory recall & in-match adaptation back ON (`rtl_live`, reset/game) immediately adds **`+35.0` Elo (`12/42`, `511.5` Elo, exact `6/21 | 6/21` seat balance)**, wins against **6/7** ladder opponents including **820-Elo `erdem_cmaes` (`1/6`)**, and achieves the **ONLY** RTL wins ever recorded against **743-Elo `graph_planner` (`2/6 = 33.3%`, 1/1 seats)**!
+2. **Test-Time Real-Time Adaptation & Continuous Context-Switching Work (`+45.8` Elo, beats `ow_proto` 3/6, `erdem_cmaes` 1/6, `graph_planner` 2/6!):**
+   - Freezing Voyager One's post-life weights (`rtl`: `9/42`, `476.5` Elo) understates what it learned—turning its episodic memory recall & in-match adaptation back ON immediately jumps to **`12/42 (511.5 Elo)`** with per-game resets (including **`1/6` vs 820-Elo `erdem_cmaes`** and the **ONLY** RTL wins ever recorded against **743-Elo `graph_planner`: `2/6 = 33.3%`, 1/1 seats**) and **`13/42 (522.3 Elo, +45.8 Elo vs frozen!)`** when allowed to persist continuously across all 42 straight matches!
+   - **Order-Invariance & "Sleep Deprivation" Drift (Blocked vs. Interleaved Persistent):** Both Blocked (`6×` per bot) and true game-by-game Interleaved (`--interleave`, never playing the same bot twice in a row on the exact same 42 maps) finished at the **identical `13/42 (31.0%)` / `522.3 ± 27.8` Elo**, both jumping to **`5/18 (27.8%)`** against the top-3 bosses (with Interleaved going **`3/6 = 50.0%` vs 733-Elo `ow_proto`**!). Looking round-by-round through the Interleaved marathon revealed an extraordinary neuroscience parallel: fresh after sleep Voyager One opened **`8/14 (57.1%)`** in Rounds 1–2 (`4/7`, `4/7`), held **`4/14 (28.6%)`** in Rounds 3–4 (`1/7`, `3/7`), and then hit clear **"sleep deprivation" fatigue** after ~30+ consecutive waking matches without sleep consolidation (`0/7`, `1/7` in Rounds 5–6).
    - Even frozen, Voyager One generalized zero-shot to unseen `exact_tactician` (`2/6`, vs. `0/6` on Pre-Life).
 3. **Dreaming vs. Reactive Ablation (`+112` to `+123` Elo purely from latent imagination!):**
    - Without dreaming, the exact same `RTLActionProposer` (`rtl_reactive` using deterministic `greedy_plan(0.22)`) scores **`4/42 (9.5%)` (`399.1 ± 38.5` Elo)** and holds on `76%` of turns (`0.36` orders/turn).
