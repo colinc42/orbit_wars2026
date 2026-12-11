@@ -31,8 +31,8 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from encoder import mlp
 from functions.features import N_SLOTS
+from functions.nn_utils import mlp
 from graph_approach.graph_encoder import D_MODEL, N_HEADS, GraphBlock
 
 

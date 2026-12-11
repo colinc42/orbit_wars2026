@@ -23,12 +23,12 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from encoder import D_MODEL, load_encoder
+from functions.nn_utils import D_MODEL
 
 ROOT = Path(__file__).resolve().parent
 REPLAYS = ROOT / "replay_memory"
-DEFAULT_ENCODER = ROOT / "checkpoints" / "encoder.pt"
-DEFAULT_OUT = ROOT / "checkpoints" / "critic.pt"
+DEFAULT_ENCODER = ROOT / "planner_approach" / "checkpoints" / "encoder.pt"
+DEFAULT_OUT = ROOT / "planner_approach" / "checkpoints" / "critic.pt"
 
 
 class ResBlock(nn.Module):
@@ -128,6 +128,7 @@ def evaluate(encoder, critic, batches, device):
 
 def main():
     from functions.dataset import SequenceDataset, collate
+    from planner_approach.encoder import load_encoder
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--replays", default=str(REPLAYS))

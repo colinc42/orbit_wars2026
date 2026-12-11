@@ -25,15 +25,15 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from encoder import D_MODEL, load_encoder, mlp
 from functions.features import obs_to_tokens, start_turns
+from functions.nn_utils import D_MODEL, mlp
 from functions.sim import P_ID, P_OWNER, P_SHIPS
 from functions.targeting import TargetSolver
 
 ROOT = Path(__file__).resolve().parent
 REPLAYS = ROOT / "replay_memory"
-DEFAULT_ENCODER = ROOT / "checkpoints" / "encoder.pt"
-DEFAULT_OUT = ROOT / "checkpoints" / "policy.pt"
+DEFAULT_ENCODER = ROOT / "planner_approach" / "checkpoints" / "encoder.pt"
+DEFAULT_OUT = ROOT / "planner_approach" / "checkpoints" / "policy.pt"
 
 FRACTIONS = (0.15, 0.30, 0.50, 0.70, 0.85, 1.00)
 N_FRACTIONS = len(FRACTIONS)
@@ -316,6 +316,7 @@ def evaluate(encoder, policy, batches, device):
 
 def main():
     from functions.dataset import ForecastDataset, collate
+    from planner_approach.encoder import load_encoder
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--replays", default=str(REPLAYS))

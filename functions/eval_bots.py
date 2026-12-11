@@ -11,11 +11,11 @@ Usage:
   .venv\\Scripts\\python functions\\eval_bots.py --mode graph_planner --pool competitors --games 6
   .venv\\Scripts\\python functions\\eval_bots.py --mode graph_planner --pool top --games 8 --no-save-replays
 
-  # 3. Benchmark the root Latent Lookahead Planner or Reactive policy:
+  # 3. Benchmark the Planner-Approach Latent Lookahead Planner or Reactive policy:
   .venv\\Scripts\\python functions\\eval_bots.py --mode planner --pool competitors --games 6
   .venv\\Scripts\\python functions\\eval_bots.py --mode reactive --pool top --games 6 --no-save-replays
 
-  # 4. Head-to-head neural-vs-neural (e.g. graph_planner vs. root planner):
+  # 4. Head-to-head neural-vs-neural (e.g. graph_planner vs. planner):
   .venv\\Scripts\\python functions\\eval_bots.py --mode graph_planner --opponents planner --games 12 --games-4p 0 --no-save-replays
 """
 
@@ -53,6 +53,9 @@ from functions.generate_custom_replays import (
     GRAPH_CKPT_DIR,
     GRAPH_NEURAL_SPECS,
     NEURAL_SPECS,
+    RTL_CKPT_PATH,
+    RTL_MEMORY_PATH,
+    RTL_NEURAL_SPECS,
     build_agent,
 )
 from functions.replay import append_replay, next_replay_index, play_and_record
@@ -73,7 +76,7 @@ SCRIPTED_OPPONENTS = (
 # Representative scripted rungs covering low-to-mid skill tiers in the calibrated ladder
 ELO_SCRIPTED_RUNGS = ("starter", "turtle", "economist", "hunter", "comet-chaser", "lead-sniper")
 
-ALL_MODES = ("reactive", "1step", "planner", "graph_reactive", "graph_1step", "graph_planner")
+ALL_MODES = ("reactive", "1step", "planner", "graph_reactive", "graph_1step", "graph_planner", "rtl_reactive", "rtl", "rtl_live")
 
 # Empirical prior ordering used only to build close-strength calibration schedules for large pools
 _PRIOR_TIER = {
@@ -309,13 +312,17 @@ def _resolve_opponent(name, n_players, args=None, cache=None):
         device = args.device if args is not None else ("cuda" if torch.cuda.is_available() else "cpu")
         cands = args.candidates if args is not None else 16
         horizon = getattr(args, "horizon", 3) if args is not None else 3
+        pdir = getattr(args, "planner_ckpt_dir", CKPT_DIR) if args is not None else CKPT_DIR
         gdir = getattr(args, "graph_ckpt_dir", GRAPH_CKPT_DIR) if args is not None else GRAPH_CKPT_DIR
+        rpath = getattr(args, "rtl_ckpt", RTL_CKPT_PATH) if args is not None else RTL_CKPT_PATH
         return build_agent(
             name,
             n_players=n_players,
             device=device,
             candidates=cands,
+            ckpt_dir=pdir,
             graph_ckpt_dir=gdir,
+            rtl_ckpt=rpath,
             horizon=horizon,
             cache=cache,
         )
@@ -334,6 +341,7 @@ def play_2p_match(
     args=None,
     opp_cache=None,
     stats_out=None,
+    seat_offset=0,
 ):
     """Play `n_games` 2-player matches (alternating seats), optionally recording each to replay_memory/."""
     wins = losses = ties = 0
@@ -343,7 +351,7 @@ def play_2p_match(
     max_overage_s = 0.0
 
     for i in range(n_games):
-        seat = i % 2
+        seat = (i + seat_offset) % 2
         opp = _resolve_opponent(opponent_name, 2, args=args, cache=opp_cache)
         seed = seed_offset + i
         timed_agent = _TimedWrapper(agent)
@@ -487,8 +495,13 @@ def make_agent(mode, n_players, args, cache=None):
         n_players=n_players,
         device=args.device,
         candidates=args.candidates,
-        ckpt_dir=CKPT_DIR,
+        ckpt_dir=args.planner_ckpt_dir,
         graph_ckpt_dir=args.graph_ckpt_dir,
+        rtl_ckpt=args.rtl_ckpt,
+        rtl_memory=args.rtl_memory,
+        rtl_live_persist=args.rtl_live_persist,
+        rtl_train_every=args.rtl_train_every,
+        replays=args.replays,
         horizon=args.horizon,
         threshold=args.threshold,
         rollout_policy=args.rollout_policy,
@@ -511,7 +524,12 @@ def _default_4p_opponents(elos):
 
 
 def _append_history(mode, record, args):
-    base = Path(args.graph_ckpt_dir) if mode in GRAPH_NEURAL_SPECS else CKPT_DIR
+    if mode in GRAPH_NEURAL_SPECS:
+        base = Path(args.graph_ckpt_dir)
+    elif mode in RTL_NEURAL_SPECS:
+        base = Path(args.rtl_ckpt).parent
+    else:
+        base = Path(args.planner_ckpt_dir)
     hist_path = base / "benchmark_history.jsonl"
     hist_path.parent.mkdir(parents=True, exist_ok=True)
     with hist_path.open("a", encoding="utf-8") as f:
@@ -529,7 +547,13 @@ def main():
     ap.add_argument("--games-4p", type=int, default=8, help="4-player free-for-all games (0 to skip)")
     ap.add_argument("--candidates", type=int, default=16, help="K candidate plans for lookahead modes")
     ap.add_argument("--horizon", type=int, default=3, help="imagined rollout depth for graph_planner")
+    ap.add_argument("--planner-ckpt-dir", default=str(CKPT_DIR), help="checkpoint directory for planner/1step/reactive modes")
     ap.add_argument("--graph-ckpt-dir", default=str(GRAPH_CKPT_DIR), help="checkpoint directory for graph_* modes")
+    ap.add_argument("--rtl-ckpt", default=str(RTL_CKPT_PATH), help="checkpoint file for rtl/rtl_reactive/rtl_live modes")
+    ap.add_argument("--rtl-memory", default=str(RTL_MEMORY_PATH), help="episodic memory index for rtl_live mode")
+    ap.add_argument("--rtl-live-persist", action="store_true", help="with --mode rtl_live: carry weight adaptations across games instead of resetting each game")
+    ap.add_argument("--rtl-train-every", type=int, default=2, help="with --mode rtl_live: live adaptation step every N turns")
+    ap.add_argument("--interleave", action="store_true", help="play 1 match per opponent per shuffled round (never same bot twice in a row) on exact same seeds/seats")
     ap.add_argument("--rollout-policy", action="store_true", help="graph_planner: use greedy policy continuation")
     ap.add_argument("--threshold", type=float, default=None, help="reactive modes: hard gate threshold")
     ap.add_argument("--replays", default=str(DEFAULT_REPLAYS), help="replay_memory folder for saving benchmark games")
@@ -574,12 +598,16 @@ def main():
     next_idx_box = [next_replay_index(args.replays)] if save_replays else None
     start_idx = next_idx_box[0] if next_idx_box else 0
 
-    is_reactive = args.mode in ("reactive", "graph_reactive")
+    is_reactive = args.mode in ("reactive", "graph_reactive", "rtl_reactive")
     desc = f"mode={args.mode}"
     if not is_reactive:
         desc += f", K={args.candidates}"
         if args.mode == "graph_planner":
             desc += f", H={args.horizon}"
+        elif args.mode == "rtl_live":
+            desc += f", train_every={args.rtl_train_every}, {'persist' if args.rtl_live_persist else 'reset_per_game'}"
+    if args.interleave:
+        desc += ", interleaved"
 
     print(f"Benchmarking ({desc}, {args.games} games/bot, save_replays={save_replays}) on {args.device}:")
     print(
@@ -594,39 +622,115 @@ def main():
     elo_results = []
     per_opp_summary = {}
 
-    for name in opponents:
-        st = {}
-        w, l, t, avg_len = play_2p_match(
-            agent_2p,
-            args.mode,
-            name,
-            n_games=args.games,
-            replay_root=args.replays,
-            save_replays=save_replays,
-            next_idx_box=next_idx_box,
-            args=args,
-            opp_cache=shared_cache,
-            stats_out=st,
-        )
-        total_w += w
-        total_g += args.games
-        total_s0_w += st["seat0_wins"]
-        total_s0_g += st["seat0_games"]
-        total_s1_w += st["seat1_wins"]
-        total_s1_g += st["seat1_games"]
-        all_turn_ms.extend(st["turn_ms"])
-        worst_overage_s = max(worst_overage_s, st["max_overage_s"])
-        elo_results.append((name, w, l, t))
-        per_opp_summary[name] = {"wins": w, "losses": l, "ties": t, "avg_turns": round(avg_len, 1)}
+    if args.interleave and len(opponents) > 1:
+        import random as _rnd
 
-        opp_elo_str = f"{elos[name]:7.0f}" if name in elos else "      -"
-        seat_str = f"{st['seat0_wins']}/{st['seat1_wins']}"
-        ms_str = f"{st['avg_ms']:5.1f} ({st['max_ms']:4.0f})"
-        print(
-            f"  {name:16s}  {opp_elo_str}  {w:3d}/{args.games:<4d}  {100 * w / args.games:5.1f}%  {t:4d}  "
-            f"{seat_str:>7s}  {avg_len:6.1f}  {ms_str:>12s}",
-            flush=True,
-        )
+        rng = _rnd.Random(42)
+        acc = {
+            name: {
+                "w": 0, "l": 0, "t": 0, "s0_w": 0, "s0_g": 0, "s1_w": 0, "s1_g": 0,
+                "steps": 0.0, "turn_ms": [], "max_overage_s": 0.0,
+            }
+            for name in opponents
+        }
+        prev_last = None
+        for g in range(args.games):
+            order = list(opponents)
+            for _ in range(16):
+                rng.shuffle(order)
+                if order[0] != prev_last:
+                    break
+            prev_last = order[-1]
+            r_wins = 0
+            for name in order:
+                st = {}
+                w, l, t, avg_len = play_2p_match(
+                    agent_2p,
+                    args.mode,
+                    name,
+                    n_games=1,
+                    seed_offset=100000 + g,
+                    replay_root=args.replays,
+                    save_replays=save_replays,
+                    next_idx_box=next_idx_box,
+                    args=args,
+                    opp_cache=shared_cache,
+                    stats_out=st,
+                    seat_offset=g,
+                )
+                a = acc[name]
+                a["w"] += w
+                a["l"] += l
+                a["t"] += t
+                a["s0_w"] += st["seat0_wins"]
+                a["s0_g"] += st["seat0_games"]
+                a["s1_w"] += st["seat1_wins"]
+                a["s1_g"] += st["seat1_games"]
+                a["steps"] += avg_len
+                a["turn_ms"].extend(st["turn_ms"])
+                a["max_overage_s"] = max(a["max_overage_s"], st["max_overage_s"])
+                r_wins += w
+            print(f"  [interleaved round {g + 1}/{args.games}] {r_wins}/{len(order)} wins | order: {', '.join(order)}", flush=True)
+
+        for name in opponents:
+            a = acc[name]
+            w, l, t = a["w"], a["l"], a["t"]
+            avg_len = a["steps"] / max(args.games, 1)
+            avg_ms_o = float(np.mean(a["turn_ms"])) if a["turn_ms"] else 0.0
+            max_ms_o = float(max(a["turn_ms"])) if a["turn_ms"] else 0.0
+            total_w += w
+            total_g += args.games
+            total_s0_w += a["s0_w"]
+            total_s0_g += a["s0_g"]
+            total_s1_w += a["s1_w"]
+            total_s1_g += a["s1_g"]
+            all_turn_ms.extend(a["turn_ms"])
+            worst_overage_s = max(worst_overage_s, a["max_overage_s"])
+            elo_results.append((name, w, l, t))
+            per_opp_summary[name] = {"wins": w, "losses": l, "ties": t, "avg_turns": round(avg_len, 1)}
+
+            opp_elo_str = f"{elos[name]:7.0f}" if name in elos else "      -"
+            seat_str = f"{a['s0_w']}/{a['s1_w']}"
+            ms_str = f"{avg_ms_o:5.1f} ({max_ms_o:4.0f})"
+            print(
+                f"  {name:16s}  {opp_elo_str}  {w:3d}/{args.games:<4d}  {100 * w / args.games:5.1f}%  {t:4d}  "
+                f"{seat_str:>7s}  {avg_len:6.1f}  {ms_str:>12s}",
+                flush=True,
+            )
+    else:
+        for name in opponents:
+            st = {}
+            w, l, t, avg_len = play_2p_match(
+                agent_2p,
+                args.mode,
+                name,
+                n_games=args.games,
+                replay_root=args.replays,
+                save_replays=save_replays,
+                next_idx_box=next_idx_box,
+                args=args,
+                opp_cache=shared_cache,
+                stats_out=st,
+            )
+            total_w += w
+            total_g += args.games
+            total_s0_w += st["seat0_wins"]
+            total_s0_g += st["seat0_games"]
+            total_s1_w += st["seat1_wins"]
+            total_s1_g += st["seat1_games"]
+            all_turn_ms.extend(st["turn_ms"])
+            worst_overage_s = max(worst_overage_s, st["max_overage_s"])
+            elo_results.append((name, w, l, t))
+            per_opp_summary[name] = {"wins": w, "losses": l, "ties": t, "avg_turns": round(avg_len, 1)}
+
+            opp_elo_str = f"{elos[name]:7.0f}" if name in elos else "      -"
+            seat_str = f"{st['seat0_wins']}/{st['seat1_wins']}"
+            ms_str = f"{st['avg_ms']:5.1f} ({st['max_ms']:4.0f})"
+            print(
+                f"  {name:16s}  {opp_elo_str}  {w:3d}/{args.games:<4d}  {100 * w / args.games:5.1f}%  {t:4d}  "
+                f"{seat_str:>7s}  {avg_len:6.1f}  {ms_str:>12s}",
+                flush=True,
+            )
 
     print(f"  {'OVERALL 2P':16s}           {total_w:3d}/{total_g:<4d}  {100 * total_w / max(total_g, 1):5.1f}%")
     if total_s0_g and total_s1_g:

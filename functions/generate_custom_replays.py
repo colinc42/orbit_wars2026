@@ -32,18 +32,21 @@ if str(ROOT) not in sys.path:
 
 import torch
 
-from agent import DEFAULT_HORIZON_WEIGHTS, LatentPlannerAgent
-from encoder import load_encoder
 from functions.fastsim import as_callable
 from functions.replay import append_replay, next_replay_index, play_and_record
+from planner_approach.agent import DEFAULT_HORIZON_WEIGHTS, LatentPlannerAgent
+from planner_approach.encoder import load_encoder
 from policy import ReactiveAgent, load_policy
 
-CKPT_DIR = ROOT / "checkpoints"
+CKPT_DIR = ROOT / "planner_approach" / "checkpoints"
 GRAPH_CKPT_DIR = ROOT / "graph_approach" / "checkpoints"
+RTL_CKPT_PATH = ROOT / "checkpoints" / "rtl_bootstrap.pt"
+RTL_MEMORY_PATH = ROOT / "checkpoints" / "rtl_memory_index.pt"
 DEFAULT_REPLAYS = ROOT / "replay_memory"
 ROOT_NEURAL_SPECS = {"planner", "1step", "reactive"}
 GRAPH_NEURAL_SPECS = {"graph_planner", "graph_1step", "graph_reactive"}
-NEURAL_SPECS = ROOT_NEURAL_SPECS | GRAPH_NEURAL_SPECS
+RTL_NEURAL_SPECS = {"rtl", "rtl_reactive", "rtl_live"}
+NEURAL_SPECS = ROOT_NEURAL_SPECS | GRAPH_NEURAL_SPECS | RTL_NEURAL_SPECS
 
 
 def build_agent(
@@ -53,12 +56,17 @@ def build_agent(
     candidates=16,
     ckpt_dir=CKPT_DIR,
     graph_ckpt_dir=GRAPH_CKPT_DIR,
+    rtl_ckpt=RTL_CKPT_PATH,
+    rtl_memory=RTL_MEMORY_PATH,
+    rtl_live_persist=False,
+    rtl_train_every=2,
+    replays=DEFAULT_REPLAYS,
     horizon=3,
     threshold=None,
     rollout_policy=False,
     cache=None,
 ):
-    """Resolve any neural spec (`planner`/`1step`/`reactive`/`graph_*`) or bot/competitor spec."""
+    """Resolve any neural spec (`planner`/`1step`/`reactive`/`graph_*`/`rtl*`) or bot/competitor spec."""
     if spec not in NEURAL_SPECS:
         return as_callable(spec)
 
@@ -66,6 +74,37 @@ def build_agent(
     cache = cache if cache is not None else {}
     sample_gate = threshold is None
     thresh = 0.20 if threshold is None else threshold
+
+    if spec in RTL_NEURAL_SPECS:
+        if spec == "rtl_live":
+            from realtime import LiveAdaptingRTLAgent
+
+            return LiveAdaptingRTLAgent(
+                ckpt_path=rtl_ckpt,
+                memory_index_path=rtl_memory,
+                replay_root=replays,
+                n_players=n_players,
+                n_candidates=candidates,
+                train_every=rtl_train_every,
+                reset_each_game=(not rtl_live_persist),
+                deterministic=True,
+                device=device,
+            )
+
+        from RTL_Agent import RTLAgent, RTLBrain
+
+        rpath = str(rtl_ckpt)
+        ckey = f"rtl_brain::{rpath}"
+        if ckey not in cache:
+            cache[ckey] = RTLBrain.from_checkpoint(rpath, device=device)
+        return RTLAgent(
+            brain=cache[ckey],
+            n_players=n_players,
+            n_candidates=candidates,
+            lookahead=(spec == "rtl"),
+            deterministic=True,
+            device=device,
+        )
 
     if spec in GRAPH_NEURAL_SPECS:
         from critic import load_critic
@@ -123,7 +162,7 @@ def build_agent(
         )
 
     if "world_model" not in cache:
-        from world_model import load_world_model
+        from planner_approach.world_model import load_world_model
         cache["world_model"] = load_world_model(cdir / "world_model.pt", device=device)
     if "critic" not in cache:
         from critic import load_critic
@@ -188,7 +227,9 @@ def main():
     ap.add_argument("--scrambled-prob", type=float, default=0.0, help="fraction of games using scrambled mid-game starts")
     ap.add_argument("--candidates", type=int, default=16, help="K candidate plans for planner/1step/graph_planner")
     ap.add_argument("--horizon", type=int, default=3, help="imagined rollout depth for graph_planner")
+    ap.add_argument("--planner-ckpt-dir", default=str(CKPT_DIR), help="checkpoint directory for planner/1step/reactive agents")
     ap.add_argument("--graph-ckpt-dir", default=str(GRAPH_CKPT_DIR), help="checkpoint directory for graph_* agents")
+    ap.add_argument("--rtl-ckpt", default=str(RTL_CKPT_PATH), help="checkpoint file for rtl/rtl_reactive agents")
     ap.add_argument("--out", default=str(DEFAULT_REPLAYS), help="replay_memory root folder")
     ap.add_argument("--source", default="custom", help="tag stored in index.jsonl['source']")
     ap.add_argument("--seed", type=int, default=500000, help="starting map seed")
@@ -264,7 +305,9 @@ def main():
                     args.players,
                     device=args.device,
                     candidates=args.candidates,
+                    ckpt_dir=args.planner_ckpt_dir,
                     graph_ckpt_dir=args.graph_ckpt_dir,
+                    rtl_ckpt=args.rtl_ckpt,
                     horizon=args.horizon,
                     cache=cache,
                 )

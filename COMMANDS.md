@@ -1,6 +1,6 @@
 # Command Reference
 
-Quick cheat sheet for benchmarking (both the root Transformer agent and the `graph_approach/` LGN-V1 spatial-graph agent), Kaggle Elo & leaderboard rank estimation, head-to-head neural-vs-neural matches, generating custom/self-play replays, importing public Kaggle games, and retraining the brain modules.
+Quick cheat sheet for benchmarking (both the `planner_approach/` Transformer agent and the `graph_approach/` LGN-V1 spatial-graph agent), Kaggle Elo & leaderboard rank estimation, head-to-head neural-vs-neural matches, generating custom/self-play replays, importing public Kaggle games, and retraining the brain modules.
 
 > **Shell note:** Examples below use `python`. On Windows PowerShell with this repo's virtual environment, use `.venv\Scripts\python` (or activate it once with `.venv\Scripts\Activate.ps1`). On Linux/macOS, use `.venv/bin/python` (or `source .venv/bin/activate`).
 
@@ -23,17 +23,17 @@ python functions/eval_bots.py --mode graph_planner --pool top --games 8 --candid
 python functions/eval_bots.py --mode graph_reactive --pool top --games 6 --no-save-replays
 python functions/eval_bots.py --mode graph_1step --pool top --games 6 --candidates 16 --no-save-replays
 
-# Head-to-head: LGN-V1 graph_planner vs. root Transformer planner!
+# Head-to-head: LGN-V1 graph_planner vs. Transformer planner!
 python functions/eval_bots.py --mode graph_planner --opponents planner --games 12 --games-4p 0 --no-save-replays
 ```
 
-### Benchmarking the Root Transformer Models
+### Benchmarking the `planner_approach/` (Transformer) Models
 
 ```bash
 # Full latent-space planner (K=16 candidates) vs. the calibrated Kaggle competitor ladder:
 python functions/eval_bots.py --mode planner --pool competitors --games 6 --candidates 16
 
-# Fast top-tier benchmark (and append result to checkpoints/benchmark_history.jsonl):
+# Fast top-tier benchmark (and append result to planner_approach/checkpoints/benchmark_history.jsonl):
 python functions/eval_bots.py --mode planner --pool top --games 8 --candidates 16 --no-save-replays --log-history
 
 # Compare reactive policy vs. 1-step lookahead:
@@ -59,7 +59,7 @@ python functions/eval_bots.py --calibrate-elo --full-rr --games 6 --workers 6 --
 ```
 
 **Key flags (`eval_bots.py`):**
-- `--mode`: `planner`, `1step`, `reactive` (root architecture) or `graph_planner`, `graph_1step`, `graph_reactive` (`graph_approach/` LGN-V1 architecture).
+- `--mode`: `planner`, `1step`, `reactive` (`planner_approach/` architecture) or `graph_planner`, `graph_1step`, `graph_reactive` (`graph_approach/` LGN-V1 architecture).
 - `--pool`: `competitors` (default calibrated 20-bot ladder), `top` (top 10 strongest calibrated bots for fast iteration), `scripted` (10 built-in bots), or `all`.
 - `--opponents`: comma-separated list overriding `--pool` — accepts scripted bots, downloaded Kaggle competitors, `.py` files, **and neural specs** (`planner`, `graph_planner`, etc.) for head-to-head neural benchmarks!
 - `--opponents-4p`: optional 3 comma-separated opponents for the 4P FFA lobby (defaults to `luca,mors_v45,subham_v16`).
@@ -67,9 +67,10 @@ python functions/eval_bots.py --calibrate-elo --full-rr --games 6 --workers 6 --
 - `--games-4p`: 4-player free-for-all games (default `8`; pass `0` to skip).
 - `--candidates`: number of candidate plans `K` proposed and evaluated per turn (default `16`).
 - `--horizon`: imagined rollout depth `H` for `graph_planner` (default `3`).
+- `--planner-ckpt-dir`: checkpoint folder for `planner`/`1step`/`reactive` modes (default `planner_approach/checkpoints`).
 - `--graph-ckpt-dir`: checkpoint folder for `graph_*` modes (default `graph_approach/checkpoints`).
 - `--rollout-policy`: for `graph_planner`, use greedy policy continuation during multi-step dreams.
-- `--log-history`: append a JSON summary row to `checkpoints/benchmark_history.jsonl` (or `graph_approach/checkpoints/benchmark_history.jsonl`).
+- `--log-history`: append a JSON summary row to `planner_approach/checkpoints/benchmark_history.jsonl` (or `graph_approach/checkpoints/benchmark_history.jsonl`).
 - `--no-save-replays`: skip saving benchmark games to `replay_memory/`.
 - `--device`: `cuda` or `cpu` (auto-detected by default).
 
@@ -138,15 +139,15 @@ python functions/import_kaggle_replays.py --local-zip path/to/episodes.zip --max
 
 ## 4. Retrain the Brain Modules on Expanded `replay_memory/`
 
-### Root Architecture (`checkpoints/`)
+### Planner Approach (`planner_approach/checkpoints/`)
 ```bash
 # Optional — refresh Sensory Cortex (must retrain all 3 downstream modules afterward):
-python train_encoder.py --steps 15000 --batch-size 256 --workers 4
+python planner_approach/train_encoder.py --steps 15000 --batch-size 256 --workers 4
 
-# Downstream cognition modules (operate on frozen checkpoints/encoder.pt):
+# Downstream cognition modules (operate on frozen planner_approach/checkpoints/encoder.pt):
 python critic.py --steps 6000 --batch-size 256 --workers 4
 python policy.py --steps 8000 --batch-size 256 --workers 4
-python world_model.py --steps 3500 --batch-size 128 --workers 4
+python planner_approach/world_model.py --steps 3500 --batch-size 128 --workers 4
 ```
 
 ### Graph Approach (`graph_approach/checkpoints/`)

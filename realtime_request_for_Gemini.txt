@@ -1,0 +1,31 @@
+Description of the learning loop I am interested in trying out:
+
+There will be an agent that learns in real time as it plays games.
+I want to try something a little strange, I would like to create a model who's weights are in a sense unstable.
+Human brains can operate in radically different ways when in different contexts. 
+So I want to try and have something like this happen in an AI.
+
+The core idea is this:
+Instantiate a new agent which has some things pretrained in it, but not all pretrained modules will be frozen.
+This agent will live a single game at a time rather than in batches. 
+But the computational power of batching will still be utilized in training.
+At each time step, I will use the encoded information as a search parameter in replay memory (to be implemented later).
+The results of the search will be used as a training batch in real time.
+I want to keep the learning rate higher than would normally be advised so that the model fluctuates with the context in an intelligent way.
+My hope is that this will help the model to be in the best form it could be in for the current game/opponents context.
+
+I would like a very cleanly set up sort of "life" loop where a model experiences and learns from many games in a row.
+Make it very obvious exactly what is going on and where different pieces need to be added later.
+The model should be saved in a checkpoint after each game (but not a new checkpoint, just overwrite the one from the previous game).
+After a game ends, it should be added to replay memory.
+Additionally, I want the model to have some sort of reflection time on each game where it trains on primarily the new games memories for a little while.
+
+I only want you to write all of the code that manages the infrastructure required to run this loop.
+By that I mean; handling the gameplay setup and loop, creating oponents, the overall layout of the training loop, and anything else required that is not directly related to direct interactions with the agent model itself.
+Rather than leaving large areas empty though, I would like you to please in comments in the area write helpful information. 
+For example, in the section where I should do the replay memory query, I would like you to describe how that should look, what the form of the replay memory is and the steps required to convert it into an actual batch for training.
+In the training section, walk me through what the loop will look like.
+Beside any line that assigns an array (or tensor) to a variable name, please include the shape of that array. 
+Please also include any other advice or information you think might be helpful for me as I finalize this training loop.
+
+Do this all within a single file which is titled realtime.py (already created).

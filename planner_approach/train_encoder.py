@@ -1,61 +1,47 @@
 """Pretrain the Sensory Cortex (`StateEncoder`) on replay_memory/.
 
-    .venv\\Scripts\\python train_encoder.py
-    .venv\\Scripts\\python train_encoder.py --steps 12000 --batch-size 256 --workers 8
-    .venv\\Scripts\\python train_encoder.py --resume checkpoints/encoder.pt
+    .venv\\Scripts\\python planner_approach/train_encoder.py
+    .venv\\Scripts\\python planner_approach/train_encoder.py --steps 12000 --batch-size 256 --workers 8
+    .venv\\Scripts\\python planner_approach/train_encoder.py --resume planner_approach/checkpoints/encoder.pt
 
-Saves checkpoints to `checkpoints/encoder.pt` (load later with `encoder.load_encoder`).
+Saves checkpoints to `planner_approach/checkpoints/encoder.pt` (load later with `planner_approach.encoder.load_encoder`).
 """
 
 import argparse
-import contextlib
-import math
+import sys
 import time
 from pathlib import Path
 
 import torch
 from torch.utils.data import DataLoader
 
-from functions.dataset import ForecastDataset, collate
-from encoder import D_MODEL, MLP_RATIO, N_HEADS, N_LAYERS, EncoderPretrainer, StateEncoder
+_PLANNER_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _PLANNER_DIR.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-ROOT = Path(__file__).resolve().parent
-REPLAYS = ROOT / "replay_memory"
-DEFAULT_OUT = ROOT / "checkpoints" / "encoder.pt"
+from functions.dataset import ForecastDataset, collate
+from functions.nn_utils import (
+    WARMUP_STEPS,
+    autocast,
+    default_precision,
+    fmt_parts,
+    lr_for_step,
+    to_device,
+)
+from planner_approach.encoder import D_MODEL, MLP_RATIO, N_HEADS, N_LAYERS, EncoderPretrainer, StateEncoder
+
+REPLAYS = _REPO_ROOT / "replay_memory"
+DEFAULT_OUT = _PLANNER_DIR / "checkpoints" / "encoder.pt"
 
 STEPS = 12000
 BATCH_SIZE = 256
 LEARNING_RATE = 5e-4
-WARMUP_STEPS = 250
 WORKERS = 4
 PRINT_EVERY = 100
 EVAL_EVERY = 500
 SAVE_EVERY = 2000
 VAL_BATCHES = 10
-
-
-def default_precision(device):
-    """Use bf16 on Ampere+ GPUs (sm_80+); use fp32 on Pascal/Turing/CPU where fp32 is faster."""
-    if device == "cuda" and torch.cuda.get_device_capability()[0] >= 8:
-        return "bf16"
-    return "fp32"
-
-
-def to_device(batch, device):
-    return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
-
-
-def autocast(device, precision):
-    if precision == "bf16" and device == "cuda":
-        return torch.autocast("cuda", dtype=torch.bfloat16)
-    return contextlib.nullcontext()
-
-
-def lr_for_step(step, total_steps, base_lr, warmup=WARMUP_STEPS, min_ratio=0.05):
-    if step <= warmup:
-        return base_lr * step / max(warmup, 1)
-    progress = min(1.0, (step - warmup) / max(total_steps - warmup, 1))
-    return base_lr * (min_ratio + 0.5 * (1.0 - min_ratio) * (1.0 + math.cos(math.pi * progress)))
 
 
 def make_loader(replays, split, batch_size, workers, seed, pin_memory):
@@ -102,10 +88,6 @@ def save_checkpoint(path, pretrainer, optimizer, step):
         path,
     )
     print(f"saved checkpoint to {path} (step {step})", flush=True)
-
-
-def fmt_parts(parts):
-    return "  ".join(f"{k} {v:.3f}" for k, v in parts.items())
 
 
 def main():

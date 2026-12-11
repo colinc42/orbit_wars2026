@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from conftest import REPLAY_ROOT
-from encoder import EncoderPretrainer, StateEncoder
 from functions.dataset import ForecastDataset, collate, split_games
+from planner_approach.encoder import EncoderPretrainer, StateEncoder
 
 BATCH = 32
 

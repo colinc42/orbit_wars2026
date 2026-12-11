@@ -15,21 +15,26 @@ Usage:
     moves = agent(obs)
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 
+_PLANNER_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _PLANNER_DIR.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 from critic import load_critic
-from encoder import load_encoder
 from functions.features import N_SLOTS, obs_to_tokens, start_turns
 from functions.sim import P_ID, P_OWNER, P_SHIPS
 from functions.targeting import TargetSolver
+from planner_approach.encoder import load_encoder
+from planner_approach.world_model import load_world_model
 from policy import FRACTIONS, load_policy
-from world_model import load_world_model
 
-ROOT = Path(__file__).resolve().parent
-CKPT_DIR = ROOT / "checkpoints"
+CKPT_DIR = _PLANNER_DIR / "checkpoints"
 
 # Horizon weights for scoring imagined futures across (1, 2, 3, 5, 10, 25) turns ahead.
 DEFAULT_HORIZON_WEIGHTS = (0.10, 0.10, 0.15, 0.20, 0.25, 0.20)

@@ -7,10 +7,10 @@ import torch
 
 from conftest import REPLAY_ROOT, read_index
 from critic import Critic, critic_loss
-from encoder import StateEncoder
 from functions.fastsim import FastGame
 from functions.precompute import resolve_game_targets
 from functions.replay import Replay
+from planner_approach.encoder import StateEncoder
 from policy import ActionProposer, ReactiveAgent, policy_loss
 
 

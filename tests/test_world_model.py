@@ -2,12 +2,12 @@
 
 import torch
 
-from agent import LatentPlannerAgent
 from critic import Critic
-from encoder import StateEncoder
 from functions.fastsim import FastGame
+from planner_approach.agent import LatentPlannerAgent
+from planner_approach.encoder import StateEncoder
+from planner_approach.world_model import WorldModel, world_model_loss
 from policy import ActionProposer
-from world_model import WorldModel, world_model_loss
 
 
 def test_world_model_rollout_and_action_conditioning():

@@ -18,10 +18,11 @@ Anti-collapse & action-conditioning safeguards:
     true action `a_true` vs. `HOLD` vs. shuffled wrong actions.
 
 Train:
-    .venv\\Scripts\\python world_model.py --steps 3500 --batch-size 128 --workers 4
+    .venv\\Scripts\\python planner_approach/world_model.py --steps 3500 --batch-size 128 --workers 4
 """
 
 import argparse
+import sys
 import time
 from pathlib import Path
 
@@ -30,15 +31,20 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from critic import load_critic
-from encoder import D_MODEL, load_encoder, mlp
-from functions.dataset import DEFAULT_HORIZONS, MultiHorizonDataset, collate
+_PLANNER_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _PLANNER_DIR.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-ROOT = Path(__file__).resolve().parent
-REPLAYS = ROOT / "replay_memory"
-DEFAULT_ENCODER = ROOT / "checkpoints" / "encoder.pt"
-DEFAULT_CRITIC = ROOT / "checkpoints" / "critic.pt"
-DEFAULT_OUT = ROOT / "checkpoints" / "world_model.pt"
+from critic import load_critic
+from functions.dataset import DEFAULT_HORIZONS, MultiHorizonDataset, collate
+from functions.nn_utils import D_MODEL, mlp
+from planner_approach.encoder import load_encoder
+
+REPLAYS = _REPO_ROOT / "replay_memory"
+DEFAULT_ENCODER = _PLANNER_DIR / "checkpoints" / "encoder.pt"
+DEFAULT_CRITIC = _PLANNER_DIR / "checkpoints" / "critic.pt"
+DEFAULT_OUT = _PLANNER_DIR / "checkpoints" / "world_model.pt"
 
 
 class ActionEncoder(nn.Module):

@@ -34,7 +34,7 @@ from graph_approach.graph_encoder import (
     LGNV1Pretrainer,
 )
 from graph_approach.seq_dataset import TrajectoryDataset, collate_windows
-from train_encoder import autocast, default_precision, fmt_parts, lr_for_step, to_device
+from functions.nn_utils import autocast, default_precision, fmt_parts, lr_for_step, to_device
 
 REPLAYS = _REPO_ROOT / "replay_memory"
 DEFAULT_OUT = _GRAPH_DIR / "checkpoints" / "graph_encoder.pt"

@@ -35,7 +35,7 @@ from graph_approach.graph_encoder import load_graph_encoder
 from graph_approach.seq_dataset import TrajectoryDataset, collate_windows
 from graph_approach.world_model import LatentWorldModel, world_model_loss
 from policy import STRONG_AGENTS, ActionProposer, policy_loss
-from train_encoder import autocast, default_precision, to_device
+from functions.nn_utils import autocast, default_precision, to_device
 
 REPLAYS = _REPO_ROOT / "replay_memory"
 CKPT_DIR = _GRAPH_DIR / "checkpoints"

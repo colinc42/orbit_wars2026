@@ -43,7 +43,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from encoder import (
+from functions.nn_utils import (
     FORECAST_FEATS,
     MAP_GRID,
     _mask_dynamic_features,
