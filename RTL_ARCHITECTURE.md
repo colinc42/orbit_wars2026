@@ -151,20 +151,20 @@ Trained on top of frozen `checkpoints/rtl_sensory.pt` (`2.45M` total plastic par
 
 Evaluated with `functions/eval_bots.py --candidates 20 --games 6 --games-4p 0 --no-save-replays` on `cuda` (GTX 1080 Ti) against the multi-anchor calibrated Kaggle leaderboard ladder (`multi_anchor_affine`, identical map seeds `100000..100005` per opponent):
 
-| Opponent | Calibrated Elo | `rtl_reactive` (No Dreaming) | Pre-Life (`rtl_bootstrap.pt`, RL+Reflex) | Voyager One — Frozen (`rtl`) | Voyager One — Live (`rtl_live`, reset) | Persistent Ordered (`rtl_live`) | Persistent Shuffled (`rtl_live`) |
+| Opponent | Calibrated Elo | `rtl_reactive` (No Dreaming) | Pre-Life (`rtl_bootstrap.pt`, RL+Reflex) | Voyager One — Frozen (`rtl`) | Voyager One — Live (`rtl_live`, reset) | Persistent Blocked (`rtl_live`) | Persistent Interleaved (`rtl_live`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `economist` | 454 | 1/6 (16.7%) | **5/6 (83.3%)** *(165t)* | 3/6 (50.0%) *(183t)* | 4/6 (66.7%) *(214t)* | *running…* | *running…* |
-| `lead-sniper` | 500 | 0/6 (0.0%) | **5/6 (83.3%)** *(186t)* | 4/6 (66.7%) *(190t)* | 4/6 (66.7%) *(167t)* | *running…* | *running…* |
-| `exact_tactician` | 575 | 1/6 (16.7%) | 0/6 (0.0%) *(204t)* | **2/6 (33.3%)** *(163t)* | 1/6 (16.7%) *(165t)* | *running…* | *running…* |
-| `subham_v14` | 590 | 1/6 (16.7%) | 1/6 (16.7%) *(258t)* | 0/6 (0.0%) *(357t)* | 1/6 (16.7%) *(364t)* | *running…* | *running…* |
-| `subham_v16` | 603 | 0/6 (0.0%) | **2/6 (33.3%)** *(189t)* | 0/6 (0.0%) *(360t)* | 1/6 (16.7%) *(382t)* | *running…* | *running…* |
-| `ow_proto` | 733 | 0/6 (0.0%) | 0/6 (0.0%) *(169t)* | 0/6 (0.0%) *(164t)* | 0/6 (0.0%) *(157t)* | *running…* | *running…* |
-| `erdem_cmaes` | 820 | 1/6 (16.7%) | 0/6 (0.0%) *(128t)* | 0/6 (0.0%) *(138t)* | **1/6 (16.7%)** *(146t)* | *running…* | *running…* |
-| **Overall 2P (7-bot ladder)** | — | 4/42 (9.5%) | **13/42 (31.0%)** | 9/42 (21.4%) | **12/42 (28.6%)** | *running…* | *running…* |
-| **Seat Balance (S0 \| S1)** | — | 0/21 \| 4/21 | 6/21 \| 7/21 | 4/21 \| 5/21 | **6/21 \| 6/21** | *running…* | *running…* |
-| **Turn Latency (avg / max)** | — | 14.2 / 251 ms | 51.3 / 682 ms | 48.3 / 628 ms | 226.5 / 823 ms `[OK]` | *running…* | *running…* |
-| **Estimated Kaggle Elo (± SE)** | — | 399.1 ± 38.5 | **522.3 ± 27.8** *(CI `[468, 577]`)* | 476.5 ± 30.1 *(CI `[418, 535]`)* | **511.5 ± 28.2** *(+35 Elo vs frozen!)* | *running…* | *running…* |
-| **Est. Kaggle Rank (of 4,729)** | — | ~#4,119 (87.1%) | **~#3,443 (72.8%)** | ~#3,725 (78.8%) | **~#3,515 (74.3%)** | *running…* | *running…* |
+| `economist` | 454 | 1/6 (16.7%) | **5/6 (83.3%)** *(165t)* | 3/6 (50.0%) *(183t)* | 4/6 (66.7%) *(214t)* | 3/6 (50.0%) *(231t)* | *running…* |
+| `lead-sniper` | 500 | 0/6 (0.0%) | **5/6 (83.3%)** *(186t)* | 4/6 (66.7%) *(190t)* | 4/6 (66.7%) *(167t)* | 4/6 (66.7%) *(239t)* | *running…* |
+| `exact_tactician` | 575 | 1/6 (16.7%) | 0/6 (0.0%) *(204t)* | **2/6 (33.3%)** *(163t)* | 1/6 (16.7%) *(165t)* | 1/6 (16.7%) *(184t)* | *running…* |
+| `subham_v14` | 590 | 1/6 (16.7%) | 1/6 (16.7%) *(258t)* | 0/6 (0.0%) *(357t)* | 1/6 (16.7%) *(364t)* | 0/6 (0.0%) *(288t)* | *running…* |
+| `subham_v16` | 603 | 0/6 (0.0%) | **2/6 (33.3%)** *(189t)* | 0/6 (0.0%) *(360t)* | 1/6 (16.7%) *(382t)* | **2/6 (33.3%)** *(301t)* | *running…* |
+| `ow_proto` | 733 | 0/6 (0.0%) | 0/6 (0.0%) *(169t)* | 0/6 (0.0%) *(164t)* | 0/6 (0.0%) *(157t)* | **2/6 (33.3%)** *(156t)* | *running…* |
+| `erdem_cmaes` | 820 | 1/6 (16.7%) | 0/6 (0.0%) *(128t)* | 0/6 (0.0%) *(138t)* | **1/6 (16.7%)** *(146t)* | **1/6 (16.7%)** *(153t)* | *running…* |
+| **Overall 2P (7-bot ladder)** | — | 4/42 (9.5%) | **13/42 (31.0%)** | 9/42 (21.4%) | 12/42 (28.6%) | **13/42 (31.0%)** | *running…* |
+| **Seat Balance (S0 \| S1)** | — | 0/21 \| 4/21 | 6/21 \| 7/21 | 4/21 \| 5/21 | **6/21 \| 6/21** | 4/21 \| 9/21 | *running…* |
+| **Turn Latency (avg / max)** | — | 14.2 / 251 ms | 51.3 / 682 ms | 48.3 / 628 ms | 226.5 / 823 ms `[OK]` | 230.2 / 851 ms `[OK]` | *running…* |
+| **Estimated Kaggle Elo (± SE)** | — | 399.1 ± 38.5 | **522.3 ± 27.8** *(CI `[468, 577]`)* | 476.5 ± 30.1 *(CI `[418, 535]`)* | 511.5 ± 28.2 *(+35 Elo)* | **522.3 ± 27.8** *(+45.8 Elo!)* | *running…* |
+| **Est. Kaggle Rank (of 4,729)** | — | ~#4,119 (87.1%) | **~#3,443 (72.8%)** | ~#3,725 (78.8%) | ~#3,515 (74.3%) | **~#3,443 (72.8%)** | *running…* |
 | H2H vs `planner` \| `graph_planner` | — | — | 1/6 \| 0/6 | 0/6 \| 0/6 | **0/6 \| 2/6 (33.3%!)** | — | — |
 
 ### Key Diagnostic, Life, & Test-Time Adaptation Findings
