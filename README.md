@@ -75,8 +75,8 @@ During its first continuous live session (`economist`, `lead-sniper`, `subham_v1
 | **Pre-Life (`rtl_bootstrap.pt`, `K=20`)** | Exact birth weights of Voyager One (RL + Reflex, frozen) | **13/42 (31.0%)** | **`522.3 ± 27.8`** | 1/6 \| 0/6 | 51.3 ms / 682 ms |
 | **Voyager One — Frozen (`--mode rtl`)** | Consolidated post-life weights (`rtl_agent.pt`), live updates OFF | 9/42 (21.4%) *(incl. `2/6` unseen `exact_tactician`)* | `476.5 ± 30.1` | 0/6 \| 0/6 | 48.3 ms / 628 ms |
 | **Voyager One — Live (`rtl_live`, reset/game)** | Post-life weights + **active test-time memory adaptation** (reset each match) | **12/42 (28.6%)** *(incl. `1/6` vs 820-Elo `erdem_cmaes`!)* | **`511.5 ± 28.2`** *(+35 Elo vs frozen)* | **0/6 \| 2/6 (33.3%!)** | 226.5 ms / 823 ms |
-| **Voyager One — Persistent Ordered (`rtl_live`)** | Continuous context-switching across 42 straight games (ascending order) | *running…* | *running…* | — | *running…* |
-| **Voyager One — Persistent Shuffled (`rtl_live`)** | Continuous context-switching across exact same 42 maps (shuffled order) | *running…* | *running…* | — | *running…* |
+| **Voyager One — Persistent Blocked (`rtl_live`)** | Continuous context-switching across 42 straight games (blocked ascending order) | **13/42 (31.0%)** *(incl. **`5/18`** vs top-3 bosses!)* | **`522.3 ± 27.8`** *(+45.8 Elo vs frozen!)* | — | 230.2 ms / 851 ms |
+| **Voyager One — Persistent Interleaved (`rtl_live`)** | Continuous context-switching across exact same 42 maps (never same bot 2× in a row) | *running…* | *running…* | — | *running…* |
 
 ### 3. Real Failure Modes Diagnosed & Fixed Along the Way
 1. **Linear Confidence Turtling (`81%` HOLD → `+33` Elo zero-retraining fix):** A 200-turn trace revealed `PowerCritic` preferred active moves on 89–97% of turns, yet linear `0.35 * (1 - conf)` taxed active moves 10× harder than saturated `power` differences. Replacing it with smooth diminishing-returns `0.10 * ln(conf)` + 15% ship-share cut match lengths by ~150 turns.
