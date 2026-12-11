@@ -2,5 +2,9 @@
 /replay_memory
 __pycache__/
 *.pyc
-/checkpoints
+/checkpoints/*
+!/checkpoints/rtl_sensory.pt
+!/checkpoints/rtl_bootstrap.pt
+!/checkpoints/rtl_agent.pt
+!/checkpoints/rtl_agent_meta.json
 functions/competitors/_packs/

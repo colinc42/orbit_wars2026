@@ -244,10 +244,11 @@ def init_agent_and_optimizer(args, checkpoint=None):
         risk_beta=args.risk_beta,
         hold_penalty=args.hold_penalty,
         select_temp=args.select_temp,
-        top_p=0.55,
+        top_p=float(getattr(args, "top_p", 0.55)),
         deterministic=False,
-        lookahead=True,
-        carry_runner_up=True,
+        lookahead=bool(getattr(args, "lookahead", True)),
+        carry_runner_up=bool(getattr(args, "carry_runner_up", True)),
+        use_reflex_proposals=bool(getattr(args, "use_reflex_proposals", True)),
         device=args.device,
         seed=args.seed,
     )
@@ -301,22 +302,27 @@ def init_memory_index(replay_root, ctx, args):
         horizons=ctx["brain"].world_model.horizons,
         device=args.device,
     )
-    mem_path = Path(args.memory_index)
-    if args.memory_index and bank.load(mem_path):
+    mem_path = Path(args.memory_index) if args.memory_index else None
+    if mem_path is not None and bank.load(mem_path):
         print(f"[MEMORY] Loaded {len(bank):,} episodic anchors from {mem_path}", flush=True)
+    elif int(args.seed_memories) <= 0:
+        print("[MEMORY] Tabula rasa start: 0 seeded anchors (learning purely from live games).", flush=True)
     else:
         rows = load_replay_index_rows(replay_root)
-        t0 = time.time()
-        n = bank.seed_from_replays(
-            brain=ctx["brain"],
-            index_rows=rows,
-            max_anchors=args.seed_memories,
-            turns_per_game=10,
-            seed=args.seed,
-        )
-        print(f"[MEMORY] Seeded {n:,} episodic anchors from {len(rows):,} replays in {time.time() - t0:.1f}s", flush=True)
-        if args.memory_index and not args.no_save_replays and n > 0:
-            bank.save(mem_path)
+        if not rows:
+            print(f"[MEMORY] No replays found in {replay_root} — starting empty and growing from live matches.", flush=True)
+        else:
+            t0 = time.time()
+            n = bank.seed_from_replays(
+                brain=ctx["brain"],
+                index_rows=rows,
+                max_anchors=args.seed_memories,
+                turns_per_game=10,
+                seed=args.seed,
+            )
+            print(f"[MEMORY] Seeded {n:,} episodic anchors from {len(rows):,} replays in {time.time() - t0:.1f}s", flush=True)
+            if mem_path is not None and not args.no_save_replays and n > 0:
+                bank.save(mem_path)
     return bank
 
 

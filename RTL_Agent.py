@@ -137,6 +137,48 @@ class RTLBrain(nn.Module):
         return out
 
     @classmethod
+    def create_custom(
+        cls,
+        sensory,
+        sensory_path=str(DEFAULT_SENSORY_CKPT),
+        d_dream=D_DREAM,
+        n_queries=N_QUERIES,
+        d_slot=D_SLOT,
+        attn_temp=ATTN_TEMP,
+        device="cpu",
+    ):
+        """Instantiate a brand-new `RTLBrain` with custom architecture widths on top of a frozen `SensoryEncoder`."""
+        sensory = sensory.to(device).eval()
+        dl, dg = int(sensory.d_local), int(sensory.d_global)
+        d_dream = max(int(d_dream), dg + 16)
+        n_queries = max(1, int(n_queries))
+        d_slot = max(8, int(d_slot))
+
+        comp = MemoryCompressor(dl, dg, n_queries=n_queries, d_slot=d_slot, d_dream=d_dream, attn_temp=attn_temp).to(device)
+        dec = DreamDecoder(d_dream, dg, n_queries=n_queries).to(device)
+        axes = ConceptAxes(d_dream, dg).to(device)
+        act_enc = ActionEncoder(dl, D_ACTION).to(device)
+        wm = SelfRefWorldModel(d_dream, dg, D_ACTION, horizons=RTL_HORIZONS).to(device)
+        prop = RTLActionProposer(dl, d_dream, D_ACTION).to(device)
+        pc = PowerCritic(d_dream).to(device)
+        cc = ConfidenceCritic(d_dream, D_ACTION).to(device)
+
+        brain = cls(
+            sensory=sensory,
+            compressor=comp,
+            decoder=dec,
+            concept_axes=axes,
+            action_encoder=act_enc,
+            world_model=wm,
+            proposer=prop,
+            power_critic=pc,
+            confidence_critic=cc,
+            sensory_path=str(sensory_path),
+        )
+        brain.set_plastic_train(False)
+        return brain
+
+    @classmethod
     def from_checkpoint(cls, ckpt_path=DEFAULT_BOOTSTRAP_CKPT, sensory_path=None, device="cpu"):
         """Load `RTLBrain` from either `rtl_bootstrap.pt` or a rolling `realtime.py` checkpoint."""
         ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
@@ -145,7 +187,8 @@ class RTLBrain(nn.Module):
 
         s_path = Path(sensory_path or blob.get("sensory_path", DEFAULT_SENSORY_CKPT))
         if not s_path.exists():
-            s_path = DEFAULT_SENSORY_CKPT
+            cand = ROOT / "checkpoints" / s_path.name
+            s_path = cand if cand.exists() else DEFAULT_SENSORY_CKPT
         sensory = load_sensory_encoder(s_path, device=device)
 
         comp = MemoryCompressor(**blob["compressor_config"]).to(device)
@@ -625,6 +668,22 @@ class EpisodicMemoryBank:
             self.wins = np.asarray(data["wins"], dtype=np.float32)                 # (M,) float32
         else:
             self.wins = np.full(len(self.pointers), 0.5, dtype=np.float32)
+
+        # Clone-safety: verify at least some linked replay files actually exist on this machine
+        if self.pointers:
+            step_chk = max(1, len(self.pointers) // 16)
+            any_found = any(
+                (self.replay_root / self.pointers[i][0]).exists()
+                for i in range(0, len(self.pointers), step_chk)
+            )
+            if not any_found:
+                self.keys = torch.empty((0, self.d_dream), dtype=torch.float16, device=self.device)
+                self.pointers = []
+                self.last_seen = np.empty(0, dtype=np.int64)
+                self.hits = np.empty(0, dtype=np.int32)
+                self.importance = np.empty(0, dtype=np.float32)
+                self.wins = np.empty(0, dtype=np.float32)
+                return False
         return True
 
     @torch.no_grad()

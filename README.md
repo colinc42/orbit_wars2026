@@ -56,7 +56,7 @@ For full mathematical details, hyperparameters, pretraining curves, and ablation
 - [`train_rtl_bootstrap.py`](train_rtl_bootstrap.py) — 3-stage offline bootstrap pretraining (`checkpoints/rtl_bootstrap.pt`, `2.45M` plastic params).
 - [`RTL_Agent.py`](RTL_Agent.py) — `RTLBrain`, live `RTLAgent` (with subcortical `propose_reflex_plans` evaluated in latent space), and GPU `EpisodicMemoryBank` (exact global cosine search, 50/50 win/loss balance, reconsolidation-on-recall, prototype merging, smart sleep sweep, synaptic pruning).
 - [`realtime.py`](realtime.py) — Continuous life loop, two-speed elastic weights, 4-stage post-game sleep consolidation (NREM + REM + Reconsolidate/Merge/Prune + Neocortical EMA), and `LiveAdaptingRTLAgent` (`--mode rtl_live`).
-- [`rtl_gui.py`](rtl_gui.py) — Game-like **RTL Neural Life Lab** Tkinter GUI: Main Menu (*Continue Voyager One* / *Birth New Agent*), 3 experience planners (*Random Pool Checkboxes*, *3-Choice Challenger Draft*, *Custom Queue*), live space arena with gold attention spotlights, Dual Critic & Concept Axis gauges, and Win-Rate Sparkline.
+- [`rtl_gui.py`](rtl_gui.py) — Game-like **RTL Neural Life Lab** Tkinter GUI: Main Menu (*Continue Voyager One* or *Birth New Agent* with full architecture, compression, personality, plasticity, & sleep parameter customization), built-in **Replay Memory Lab** (custom multi-core replay generation with automatic forecast/target precomputation), 3 experience planners (*Random Pool Checkboxes*, *3-Choice Challenger Draft*, *Custom Queue*), live space arena with gold attention spotlights, Dual Critic & Concept Axis gauges, and Win-Rate Sparkline.
 
 **Supporting Infrastructure & Earlier Offline Baselines:**
 - [`functions/`](functions/) — Fast NumPy/Numba Orbit Wars physics (`sim.py`, `fastsim.py`), exact orbital intercept solver (`targeting.py`), 50-turn forecast feature packer (`forecast.py`, `features.py`), replay dataset/importers, calibrated Kaggle competitor ladder (`competitors.py`, `eval_bots.py`), and shared neural utilities (`nn_utils.py`).
@@ -97,11 +97,17 @@ During its first continuous live session (`economist`, `lead-sniper`, `subham_v1
 
 Requires Python 3.11+ with PyTorch (CUDA optional) and `kaggle_environments` (uses stdlib `tkinter` — zero extra GUI dependencies).
 
-### 1. Open the Game-Like Visual Lab (Main Menu, Voyager One, 3-Choice Draft & Queue)
+> **First-Time Setup on a Fresh Clone:** The core pretrained checkpoints are bundled directly in this repo so everything runs out of the box: Stage-1 frozen [`checkpoints/rtl_sensory.pt`](checkpoints/rtl_sensory.pt), Pre-Life [`checkpoints/rtl_bootstrap.pt`](checkpoints/rtl_bootstrap.pt), and **Voyager One** ([`checkpoints/rtl_agent.pt`](checkpoints/rtl_agent.pt)). Full replay data (`replay_memory/`, several hundred MB) and any new agents you create (`checkpoints/lives/*`) are automatically `.gitignore`d. On a fresh clone, simply click **Replay Memory Lab** in the GUI to generate a customized starter replay bank (e.g. 40 precomputed CPU matches in ~20 seconds, ~6 MB on disk) — or launch straight into **Tabula Rasa** mode (`Seed Memories = 0`) to watch an agent build its episodic memory purely from live matches!
+
+### 1. Open the Game-Like Visual Lab (Main Menu, Birth Lab, Replay Memory Lab & Arena)
 ```powershell
 .venv\Scripts\python rtl_gui.py
 ```
-From the Main Menu you can **Continue Voyager One** (`checkpoints/rtl_agent.pt`), **Birth Voyager Two** (fresh independent life under `checkpoints/lives/`), and steer every match via **Random Pool Checkboxes**, **3-Choice Challenger Draft**, or a live-editable **Custom Queue**.
+From the Main Menu you can:
+- **Continue Voyager One** (`checkpoints/rtl_agent.pt`) or any saved life under `checkpoints/lives/`.
+- **Birth a Brand-New Agent** with full customization of **Model Architecture & Compression** (`d_local` planet width `16–64`, `d_global`, `n_queries` attention heads, `d_slot`, `d_dream` working-memory size — automatically pretraining/caching a custom `SensoryEncoder` + quick cognitive bootstrap when dimensions change), **Decision Personality** (`K`, `risk_beta`, `select_temp`, `top_p`, lookahead, Plan B carryover, reflexes), and **Live Plasticity & 4-Stage Sleep** (`lr`, `train_every`, exact/rehearsal counts, elastic anchor, sleep steps, prototype merge threshold, seed/max memories).
+- Open the **Replay Memory Lab** to generate custom, precomputed replay banks from any ticked pool of Scripted, Kaggle Competitor, or Neural bots (Random Pairs, Round-Robin, or Hero Sparring).
+- Steer live sessions in the arena via **Random Pool Checkboxes**, **3-Choice Challenger Draft**, or a live-editable **Custom Queue**.
 
 ### 2. Run Headless Life Sessions or Benchmarks
 ```powershell
