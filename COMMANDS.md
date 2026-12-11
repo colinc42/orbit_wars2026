@@ -75,10 +75,15 @@ python functions/eval_bots.py --calibrate-elo --full-rr --games 6 --workers 6 --
 - `--device`: `cuda` or `cpu` (auto-detected by default).
 
 ### Included Kaggle Competitors (`functions/competitors/`)
-- **Top-15 Gold Medal Neural RL:** `ender` (#8, **1701.0** — PyTorch PPO + tangent interval geometry), `luca` (#13, **1640.0** — Pure-NumPy Self-Play PPO OrbitNet, 2P & 4P).
-- **Silver/Bronze Model-Based Flow Planners:** `jacklvd_v2` (~1239 flow planner), `mors_v45` (#203, **1152.3** Silver — SPSA-tuned flow planner).
+- **Top-15 Gold Medal Neural RL:** `hober_malloc` (#2, **1800.1** — SimJeg ModernBERT + 1D-CNN in JAX), `ender` (#8, **1701.0** — PyTorch PPO + tangent interval geometry), `cjboey` (#9, **1687.1** — 2P/4P JAX/Flax PPO ensemble), `luca` (#13, **1640.0** — Pure-NumPy Self-Play PPO OrbitNet, 2P & 4P).
+- **Silver/Bronze Model-Based Flow Planners:** `mors_v45` (#203, **1152.3** Silver — SPSA-tuned flow planner), `jacklvd_v2` (~1106 flow planner).
 - **Forward-Sim Heuristics:** `subham_v18`, `neekhil_v2`, `subham_v16`, `subham_v14`, `ykhnkf` (#167, **1172.5** Silver).
 - **Diverse Independent Public & Local Bots:** `exact_tactician` (local exact `forecast()` + `TargetSolver` bot), `ow_proto` (>1000 public Kaggle baseline), `erdem_cmaes` (#1624, **832.6** — CMA-ES exact physics), `azxav_bc` (Transformer Behavior Cloning), `kvatsa5`.
+
+> **Installing High-Elo Competitor Packs on a Fresh Clone:** The `.py` wrappers above are tracked in Git, while the 6 largest model/code packs (`hober_malloc`, `ender`, `cjboey`, `luca`, `mors_v45`, `jacklvd_v2`) live under `.gitignore`d `functions/competitors/_packs/`. Download all 6 automatically in one command (note: `hober_malloc` requires `jax`, and `cjboey` requires `jax` + `pip install --no-deps flax`):
+> ```powershell
+> .venv\Scripts\python functions\fetch_competitors.py
+> ```
 
 Drop any additional standalone Kaggle Orbit Wars `.py` submission (exposing `agent(obs)` or `agent(obs, config)`) into `functions/competitors/`. It is auto-discovered by filename stem across `eval_bots.py`, `generate_custom_replays.py`, and `fastsim.py`. Run `--calibrate-elo` once afterward to include it in Elo estimation.
 
@@ -107,7 +112,7 @@ python functions/generate_custom_replays.py --games 50 --opponents planner,plann
 
 **Available agent names:**
 - **Our neural models:** `planner`, `1step`, `reactive`, `graph_planner`, `graph_1step`, `graph_reactive`
-- **Downloaded Kaggle competitors (`functions/competitors/`):** `ender`, `luca`, `jacklvd_v2`, `mors_v45`, `ykhnkf`, `subham_v18`, `neekhil_v2`, `subham_v16`, `subham_v14`, `exact_tactician`, `ow_proto`, `erdem_cmaes`, `azxav_bc`, `kvatsa5` (or any path to a `.py` submission)
+- **Downloaded Kaggle competitors (`functions/competitors/`):** `hober_malloc`, `ender`, `cjboey`, `luca`, `mors_v45`, `jacklvd_v2`, `ykhnkf`, `subham_v18`, `neekhil_v2`, `subham_v16`, `subham_v14`, `exact_tactician`, `ow_proto`, `erdem_cmaes`, `azxav_bc`, `kvatsa5` (or any path to a `.py` submission)
 - **Scripted bots:** `random`, `starter`, `nearest-sniper`, `lead-sniper`, `weakest-first`, `economist`, `trickler`, `doomstack`, `turtle`, `comet-chaser`, `hunter`, `gang-up`, `sweeper`
 
 **Key flags (`generate_custom_replays.py`):**

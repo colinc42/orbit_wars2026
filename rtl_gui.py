@@ -148,8 +148,10 @@ COL_RED = "#f87171"
 
 # Competitors whose external pack files might not be present on every machine
 _PACK_REQUIREMENTS = {
-    "luca": ("functions/competitors/_packs/luca",),
-    "ender": ("functions/competitors/_packs/ender",),
+    "hober_malloc": ("functions/competitors/_packs/hober_malloc/checkpoint/weight.npz",),
+    "ender": ("functions/competitors/_packs/ender/checkpoint_2p.pt",),
+    "cjboey": ("functions/competitors/_packs/cjboey/main.py",),
+    "luca": ("functions/competitors/_packs/luca/2p/inference/weights/weights_2p_u55000.npz",),
     "mors_v45": ("functions/competitors/_packs/mors_v45/main.py",),
     "jacklvd_v2": ("functions/competitors/_packs/jacklvd_v2/main.py",),
 }
@@ -1188,7 +1190,7 @@ class RTLLifeGUI:
         for lbl, s in (
             ("⚡ Fast CPU Starter", {"starter", "economist", "lead-sniper", "comet-chaser", "subham_v14"}),
             ("🎯 Mid-Tier Ladder", {"economist", "lead-sniper", "exact_tactician", "subham_v14", "subham_v16", "ow_proto"}),
-            ("👑 Boss Pool", {"subham_v16", "subham_v18", "ow_proto", "erdem_cmaes", "planner", "graph_planner"}),
+            ("👑 Boss Pool", {"mors_v45", "jacklvd_v2", "luca", "cjboey", "ender", "hober_malloc"}),
             ("All", set(self.all_opponents)),
             ("Clear", set()),
         ):
@@ -1543,7 +1545,7 @@ class RTLLifeGUI:
         qbar.pack(fill=tk.X, pady=(0, 4))
         for lbl, fn in (
             ("Mid-Tier", lambda: self._set_pool_preset({"economist", "lead-sniper", "subham_v14", "subham_v16", "ow_proto"})),
-            ("Bosses", lambda: self._set_pool_preset({"subham_v16", "subham_v18", "ow_proto", "erdem_cmaes", "planner", "graph_planner"})),
+            ("Bosses", lambda: self._set_pool_preset({"erdem_cmaes", "jacklvd_v2", "mors_v45", "luca", "cjboey", "ender", "hober_malloc"})),
             ("All", lambda: self._set_pool_preset(set(self.all_opponents))),
             ("Clear", lambda: self._set_pool_preset(set())),
         ):
@@ -1616,7 +1618,7 @@ class RTLLifeGUI:
         for lbl, seq in (
             ("Elo Climb", ["starter", "economist", "lead-sniper", "ykhnkf", "subham_v14", "subham_v16", "ow_proto", "erdem_cmaes"]),
             ("Neural Derby", ["rtl_bootstrap", "voyager_one", "planner", "graph_planner"]),
-            ("Boss Rush", ["subham_v16", "ow_proto", "graph_planner", "erdem_cmaes"]),
+            ("Boss Rush", ["erdem_cmaes", "jacklvd_v2", "mors_v45", "luca", "cjboey", "ender", "hober_malloc"]),
         ):
             tk.Button(pre, text=lbl, command=lambda s=seq: self._queue_append_preset(s), bg="#1e293b", fg=FG_TEXT, font=("Segoe UI", 8), relief=tk.FLAT, padx=6, pady=2).pack(side=tk.LEFT, padx=2)
 

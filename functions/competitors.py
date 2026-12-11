@@ -36,7 +36,9 @@ ELO_SCALE = 400.0 / math.log(10.0)
 # Verified official final Kaggle Orbit Wars leaderboard scores (4,729 teams, 2026-12-08 endpoint).
 # Only includes exact end-of-competition final submissions (not early-competition public notebooks).
 KAGGLE_FINAL_ANCHORS = {
+    "hober_malloc": 1800.1, # #2    Hober Malloc (SimJeg) — Gold Medal
     "ender": 1701.0,        # #8    Ender (sinkingpoint) — Gold Medal
+    "cjboey": 1687.1,       # #9    CJBoey — Gold Medal
     "luca": 1640.0,         # #13   Luca (yijiey) — Gold Medal
     "mors_v45": 1152.3,     # #203  MISIS puBERTat (mors1337) — Silver Medal
     "erdem_cmaes": 832.6,   # #1624 erdemcelik0
